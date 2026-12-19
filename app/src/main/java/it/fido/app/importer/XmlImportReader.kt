@@ -199,6 +199,7 @@ internal class XmlImportReader(private val s: String, start: Int) {
      */
     private fun finish(node: ImportNode, text: StringBuilder) {
         val content = text.toString().trim()
+        node.hasText = content.isNotEmpty()
         if (node.children.isEmpty()) {
             node.value = content
         } else if (node.children.none { it.isElement } && content.isNotEmpty()) {

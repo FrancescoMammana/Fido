@@ -80,7 +80,8 @@ object CardImportParser {
     /** Come [isEmptyJsonDocument], per XML: elementi contenitore di carte, senza altro. */
     private fun isEmptyXmlDocument(root: ImportNode): Boolean {
         fun empty(element: ImportNode): Boolean =
-            isContainerKey(element.key) && element.children.all { if (it.isElement) empty(it) else it.isScalar() }
+            isContainerKey(element.key) && !element.hasText &&
+                element.children.all { if (it.isElement) empty(it) else it.isScalar() }
         return root.children.isNotEmpty() && root.children.all { it.isElement && empty(it) }
     }
 }

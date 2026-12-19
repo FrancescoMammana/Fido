@@ -12,6 +12,9 @@ internal class JsonImportReader(private val s: String, start: Int) {
     private var pos = start
     private val n = s.length
 
+    /** Fine dell'ultima struttura (oggetto o array) letta fino in fondo. */
+    private var lastEnd = 0
+
     /** Almeno un errore o una struttura non chiusa. */
     var failed = false
         private set
@@ -43,10 +46,9 @@ internal class JsonImportReader(private val s: String, start: Int) {
                 } else {
                     ImportNode("").also { root.children.add(it) }
                 }
-                slot.children.removeAll { !it.isScalar() && it.key !in ImportKeys.FIELD }
                 slot.broken = true
                 slot.slotError = true
-                pos = resyncAfter(start)
+                pos = resumeAfter(start)
             }
         }
     }
@@ -82,6 +84,7 @@ internal class JsonImportReader(private val s: String, start: Int) {
                 val c = s[pos]
                 if (c == '}') {
                     pos++
+                    lastEnd = pos
                     return
                 }
                 if (c == ',') {
@@ -109,11 +112,13 @@ internal class JsonImportReader(private val s: String, start: Int) {
             if (pos >= n) {
                 node.broken = true
                 failed = true
+                lastEnd = n
                 return
             }
             val c = s[pos]
             if (c == ']') {
                 pos++
+                lastEnd = pos
                 return
             }
             if (c == ',') {
@@ -133,35 +138,42 @@ internal class JsonImportReader(private val s: String, start: Int) {
                 } else {
                     ImportNode("").also { node.children.add(it) }
                 }
-                slot.children.removeAll { !it.isScalar() && it.key !in ImportKeys.FIELD }
                 slot.broken = true
                 slot.slotError = true
-                pos = resyncAfter(start)
+                pos = resumeAfter(start)
             }
         }
     }
 
     /**
-     * Prossima posizione di una nuova voce dopo un errore che è iniziato a [start], o la fine
-     * del testo. Una voce inizia con `{` dopo una virgola, una `}` o una `]`, oppure a capo.
+     * Dove riprendere dopo un errore iniziato a [start]. Se c'è stata una struttura completa
+     * dopo [start], si riprende dalla sua fine: tutto ciò che è già letto non viene riletto.
+     * Altrimenti si cerca la voce successiva a partire da [start] (es. virgolette non chiuse).
      */
-    private fun resyncAfter(start: Int): Int {
-        var i = start + 1
+    private fun resumeAfter(start: Int): Int =
+        if (lastEnd > start) resyncFrom(lastEnd - 1, lastEnd) else resyncFrom(start, start + 1)
+
+    /**
+     * Prossimo `{` da [from] che inizia una voce, con il carattere precedente non prima di
+     * [bound]. Una voce inizia dopo una virgola, una `}` o una `]`, oppure a capo.
+     */
+    private fun resyncFrom(bound: Int, from: Int): Int {
+        var i = from
         while (i < n) {
-            if (s[i] == '{' && isEntryStart(start, i)) return i
+            if (s[i] == '{' && isEntryStart(bound, i)) return i
             i++
         }
         return n
     }
 
-    private fun isEntryStart(start: Int, brace: Int): Boolean {
+    private fun isEntryStart(bound: Int, brace: Int): Boolean {
         var k = brace - 1
         var newline = false
-        while (k >= start && s[k].isWhitespace()) {
+        while (k >= bound && s[k].isWhitespace()) {
             if (s[k] == '\n' || s[k] == '\r') newline = true
             k--
         }
-        if (k < start) return false
+        if (k < bound) return false
         val prev = s[k]
         if (prev == ',' || prev == '}' || prev == ']') return true
         // A capo dopo un valore, ma non dopo `:`, che apre un valore annidato e non una voce.

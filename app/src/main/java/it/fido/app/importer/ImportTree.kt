@@ -33,6 +33,9 @@ internal class ImportNode(
     /** Array JSON, per distinguere `[]` da un oggetto vuoto. */
     var isArray = false
 
+    /** Elemento XML con testo non vuoto, anche se ha figli: il testo non si perde in silenzio. */
+    var hasText = false
+
     /** Contenuto non chiuso o non letto fino in fondo. */
     var broken = false
 
