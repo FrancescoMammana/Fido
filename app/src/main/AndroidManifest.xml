@@ -24,6 +24,27 @@
             </intent-filter>
         </activity>
 
+        <!--
+            Activity usate dal widget. Non esportate: il widget le apre con un intent esplicito.
+            taskAffinity vuoto: non entrano nel task dell'app, così dalla home non si passa per l'app.
+            singleTask: una sola istanza; un nuovo intent per un'altra carta arriva in onNewIntent.
+        -->
+        <activity
+            android:name=".ui.code.CodeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Fido.Code" />
+
+        <!-- Conferma di cancellazione: avviata dalla schermata del codice nello stesso task, o dal widget in un task proprio. -->
+        <activity
+            android:name=".ui.delete.DeleteCardActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Fido.Dialog" />
+
         <!-- Telemetria di ML Kit: senza questi componenti non viene mai schedulato alcun invio. -->
         <service
             android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"

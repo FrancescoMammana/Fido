@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Fido" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- Schermata del codice: sempre bianca, anche con il tema scuro del sistema. -->
+    <style name="Theme.Fido.Code" parent="Theme.Fido">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:colorBackground">@android:color/white</item>
+    </style>
+
+    <!-- Conferma di cancellazione: finestra trasparente, la schermata sotto resta visibile. -->
+    <style name="Theme.Fido.Dialog" parent="Theme.Fido">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <!-- Velo scuro dei dialoghi sulla finestra sotto: sulla schermata del codice e sulla home. -->
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
 </resources>
