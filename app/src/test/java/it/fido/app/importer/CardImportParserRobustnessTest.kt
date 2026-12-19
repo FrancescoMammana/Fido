@@ -24,7 +24,15 @@ class CardImportParserRobustnessTest {
     fun testoACaso() {
         unrecognized("questo non è un file di carte")
         unrecognized("123 456 789")
-        unrecognized("{ questo non è json")
+    }
+
+    @Test
+    fun oggettoRottoDiPrimoLivelloEsSegnalatoComeMalformato() {
+        // Un valore di primo livello rotto è una voce rotta: non è silenzio.
+        val result = parse("{ questo non è json")
+
+        assertTrue(result.entries.isEmpty())
+        assertEquals(listOf(ImportProblem(1, ImportReason.MALFORMED, null)), result.problems)
     }
 
     @Test
@@ -94,6 +102,28 @@ class CardImportParserRobustnessTest {
 
         assertEquals(count, result.entries.size)
         assertTrue(result.problems.isEmpty())
+    }
+
+    @Test(timeout = 20_000)
+    fun fileJsonLinesDiCircaCinqueMegabyteConRigheRotte() {
+        val sb = StringBuilder()
+        var count = 0
+        var broken = 0
+        while (sb.length < 5 * 1024 * 1024) {
+            if (count % 1000 == 999) {
+                sb.append("{\"name\":\"Rotta ").append(count).append("\",\"code\":}\n")
+                broken++
+            } else {
+                sb.append("{\"name\":\"Carta ").append(count).append("\",\"code\":\"CODE").append(count).append("\"}\n")
+            }
+            count++
+        }
+
+        val result = parse(sb.toString())
+
+        assertEquals(count - broken, result.entries.size)
+        assertEquals(broken, result.problems.size)
+        assertTrue(result.problems.all { it.reason == ImportReason.MALFORMED })
     }
 
     @Test(timeout = 20_000)

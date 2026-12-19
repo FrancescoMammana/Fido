@@ -264,4 +264,103 @@ class CardImportParserJsonTest {
         assertEquals(listOf(ImportProblem(0, ImportReason.UNRECOGNIZED_FILE, null)), result.problems)
         assertTrue(result.entries.isEmpty())
     }
+
+    // --- contenitore con un campo che sembra un codice ---
+
+    @Test
+    fun contenitoreConCodiceNonEUnaCartaFintaELeCarteFigliSiImportano() {
+        val result = parse("""{"name":"Export","code":"IT","cards":[{"name":"X","code":"12"}]}""")
+
+        assertEquals(listOf("X"), result.entries.map { it.name })
+        assertTrue(result.problems.isEmpty())
+    }
+
+    @Test
+    fun contenitoreConLoyaltyCardsNonEUnaCartaFinta() {
+        val result = parse("""{"name":"Export","code":"IT","loyaltyCards":[{"name":"X","code":"12"}]}""")
+
+        assertEquals(listOf("X"), result.entries.map { it.name })
+        assertTrue(result.problems.isEmpty())
+    }
+
+    @Test
+    fun cartaConElencoSecondarioNonEUnContenitore() {
+        val result = parse("""[{"id":1,"name":"X","stores":[{"name":"Milano","number":"5"}],"cardNumber":"77"}]""")
+
+        val card = result.entries.single()
+        assertEquals("X", card.name)
+        assertEquals("77", card.code)
+        assertEquals(1, result.entries.size)
+    }
+
+    // --- JSON Lines: più valori di primo livello ---
+
+    @Test
+    fun jsonLinesImportaTuttiIValori() {
+        val result = parse("{\"name\":\"A\",\"code\":\"1\"}\n{\"name\":\"B\",\"code\":\"2\"}\n")
+
+        assertEquals(listOf("A", "B"), result.entries.map { it.name })
+        assertEquals(listOf(1, 2), result.entries.map { it.position })
+        assertTrue(result.problems.isEmpty())
+    }
+
+    @Test
+    fun jsonLinesRigaRottaInMezzoSegnalataELeSuccessiveImportate() {
+        val text = "{\"name\":\"A\",\"code\":\"1\"}\n{\"name\":\"B\",\"code\":}\n{\"name\":\"C\",\"code\":\"3\"}\n"
+
+        val result = parse(text)
+
+        assertEquals(listOf("A", "C"), result.entries.map { it.name })
+        assertEquals(listOf(ImportProblem(2, ImportReason.MALFORMED, "B")), result.problems)
+    }
+
+    @Test
+    fun jsonLinesRigaConStringaNonChiusaRecuperaLaSuccessiva() {
+        val text = "{\"name\":\"A\",\"code\":\"1\"}\n{\"name\":\"B\",\"code\":\"2\n{\"name\":\"C\",\"code\":\"3\"}\n"
+
+        val result = parse(text)
+
+        assertEquals(listOf("A", "C"), result.entries.map { it.name })
+        assertEquals(listOf(ImportProblem(2, ImportReason.MALFORMED, "B")), result.problems)
+    }
+
+    @Test
+    fun jsonLinesContenutoEstraneoInCodaSegnalatoComeMalformato() {
+        val result = parse("{\"name\":\"A\",\"code\":\"1\"}\nxyz\n")
+
+        assertEquals(listOf("A"), result.entries.map { it.name })
+        assertEquals(listOf(ImportProblem(2, ImportReason.MALFORMED, null)), result.problems)
+    }
+
+    @Test
+    fun valoreScalarePrimoLivelloSegnalatoComeMalformato() {
+        val result = parse("{\"name\":\"A\",\"code\":\"1\"}\n42\n")
+
+        assertEquals(listOf("A"), result.entries.map { it.name })
+        assertEquals(listOf(ImportProblem(2, ImportReason.MALFORMED, null)), result.problems)
+    }
+
+    // --- contenuto senza carte: mai "nessun problema" ---
+
+    @Test
+    fun arrayDiScalariSenzaCarteEUnrecognizedFile() {
+        val result = parse("[1,2,\"x\"]")
+
+        assertEquals(listOf(ImportProblem(0, ImportReason.UNRECOGNIZED_FILE, null)), result.problems)
+        assertTrue(result.entries.isEmpty())
+    }
+
+    @Test
+    fun containerConContenutoNonVuotoSenzaCarteEUnrecognizedFile() {
+        val result = parse("""{"cards":[1,2]}""")
+
+        assertEquals(listOf(ImportProblem(0, ImportReason.UNRECOGNIZED_FILE, null)), result.problems)
+    }
+
+    @Test
+    fun containerVuotoConAltroContenutoEUnrecognizedFile() {
+        val result = parse("""{"cards":[],"altro":[1,2]}""")
+
+        assertEquals(listOf(ImportProblem(0, ImportReason.UNRECOGNIZED_FILE, null)), result.problems)
+    }
 }

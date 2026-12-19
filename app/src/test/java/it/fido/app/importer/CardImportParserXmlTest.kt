@@ -209,6 +209,33 @@ class CardImportParserXmlTest {
     }
 
     @Test
+    fun exportConNomeECodiceEContenitoreCarteNonEUnaCartaFinta() {
+        val result = parse(
+            """<export name="E" code="IT"><cards><card><name>X</name><code>12</code></card></cards></export>""",
+        )
+
+        assertEquals(listOf("X"), result.entries.map { it.name })
+        assertTrue(result.problems.isEmpty())
+    }
+
+    @Test
+    fun loyaltyCardsConNomeECodiceNonEUnaCartaFinta() {
+        val result = parse(
+            """<export name="E" code="IT"><loyaltyCards><card><name>X</name><code>12</code></card></loyaltyCards></export>""",
+        )
+
+        assertEquals(listOf("X"), result.entries.map { it.name })
+        assertTrue(result.problems.isEmpty())
+    }
+
+    @Test
+    fun elementoSenzaCarteSoloContenitoriVuotiEUnrecognizedFile() {
+        val result = parse("<root><altro/></root>")
+
+        assertEquals(listOf(ImportProblem(0, ImportReason.UNRECOGNIZED_FILE, null)), result.problems)
+    }
+
+    @Test
     fun duplicatiNelFileSonoTuttiRestituiti() {
         val result = parse("""<cards><card><name>A</name><code>1</code></card><card><name>A</name><code>1</code></card></cards>""")
 
