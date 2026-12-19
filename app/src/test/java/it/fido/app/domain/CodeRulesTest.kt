@@ -21,6 +21,37 @@ class CodeRulesTest {
     }
 
     @Test
+    fun normalize_layoutFormatsStripSeparators() {
+        assertEquals("96385074", CodeRules.normalize("9638 5074", CodeFormat.EAN_8))
+        assertEquals("036000291452", CodeRules.normalize("0360-0029 1452", CodeFormat.UPC_A))
+        assertEquals("123456", CodeRules.normalize("12-34 56", CodeFormat.ITF))
+    }
+
+    @Test
+    fun normalize_dataFormatsKeepSeparatorsInsideCode() {
+        // Code 128, Code 39 e Codabar: spazi e trattini sono dati nelle barre, quindi restano.
+        assertEquals("1234-5678", CodeRules.normalize("1234-5678", CodeFormat.CODE_128))
+        assertEquals("12 34", CodeRules.normalize("12 34", CodeFormat.CODE_128))
+        assertEquals("ABC-123", CodeRules.normalize("ABC-123", CodeFormat.CODE_39))
+        assertEquals("1 2-3", CodeRules.normalize("1 2-3", CodeFormat.CODE_39))
+        assertEquals("1234-5678", CodeRules.normalize("1234-5678", CodeFormat.CODABAR))
+        assertEquals("A12 34B", CodeRules.normalize("A12 34B", CodeFormat.CODABAR))
+    }
+
+    @Test
+    fun normalize_dataFormatsOnlyTrim() {
+        assertEquals("1234-5678", CodeRules.normalize("  1234-5678  ", CodeFormat.CODE_128))
+        assertEquals("1234-5678", CodeRules.normalize("\t1234-5678 ", CodeFormat.CODE_39))
+        assertEquals("1234-5678", CodeRules.normalize("  1234-5678 ", CodeFormat.QR))
+    }
+
+    @Test
+    fun normalize_automaticKeepsDigitsRuleOnlyForDigitOnlyInput() {
+        assertEquals("12345678", CodeRules.normalize("1234-5678", null))
+        assertEquals("1234-5678A", CodeRules.normalize("1234-5678A", null))
+    }
+
+    @Test
     fun normalize_emptyOrBlankBecomesEmpty() {
         assertEquals("", CodeRules.normalize("   ", null))
         assertEquals("", CodeRules.normalize("", CodeFormat.EAN_13))

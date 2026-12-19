@@ -26,13 +26,26 @@ object CodeRules {
     private const val CODABAR_START_STOP = "ABCD"
 
     /**
-     * Toglie spazi di contorno. Per i formati lineari (o `null`, automatico),
-     * se tolti spazi e trattini restano solo cifre, restituisce solo le cifre.
-     * Per il QR restituisce solo il testo senza spazi di contorno.
+     * Formati in cui spazi e trattini sono solo impaginazione del numero stampato.
+     * Negli altri (Code 128, Code 39, Codabar, QR) sono dati codificati nelle barre.
+     */
+    private val SEPARATORS_ARE_LAYOUT = setOf(
+        CodeFormat.EAN_13,
+        CodeFormat.EAN_8,
+        CodeFormat.UPC_A,
+        CodeFormat.ITF,
+    )
+
+    /**
+     * Toglie spazi di contorno. Per `null` (automatico) e per EAN-13, EAN-8, UPC-A
+     * e ITF, se tolti spazi e trattini restano solo cifre, restituisce solo le cifre.
+     * Per Code 128, Code 39, Codabar e QR fa solo il trim: spazi e trattini interni
+     * fanno parte del codice.
      */
     fun normalize(raw: String, format: CodeFormat?): String {
         val trimmed = raw.trim()
-        if (format?.isQr == true) return trimmed
+        val separatorsAreLayout = format == null || format in SEPARATORS_ARE_LAYOUT
+        if (!separatorsAreLayout) return trimmed
         val compact = trimmed.filterNot { it.isWhitespace() || it == '-' }
         return if (compact.isNotEmpty() && compact.all(::isAsciiDigit)) compact else trimmed
     }
