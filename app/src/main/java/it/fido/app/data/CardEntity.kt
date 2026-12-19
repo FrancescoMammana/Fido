@@ -1,0 +1,31 @@
+package it.fido.app.data
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import it.fido.app.domain.Card
+import it.fido.app.domain.CodeFormat
+import it.fido.app.domain.CodeRules
+
+/**
+ * Riga della tabella `cards`. Il codice è già normalizzato; l'indice univoco
+ * sul codice garantisce che non esistano due carte con lo stesso numero.
+ */
+@Entity(
+    tableName = "cards",
+    indices = [Index(value = ["code"], unique = true)],
+)
+data class CardEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val code: String,
+    val format: String,
+)
+
+internal fun CardEntity.toDomain(): Card =
+    Card(
+        id = id,
+        name = name,
+        code = code,
+        format = CodeFormat.entries.firstOrNull { it.name == format } ?: CodeRules.detectLinear(code),
+    )
