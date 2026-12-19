@@ -7,8 +7,9 @@ import com.google.zxing.common.BitMatrix
  * Converte la matrice in bitmap bianco e nero.
  *
  * - QR (matrice quadrata): ingrandimento di un fattore intero in entrambe le direzioni.
- * - Lineari (matrice alta un modulo): ingrandimento intero in larghezza, e le barre
- *   occupano tutta l'altezza massima. Un fattore intero in altezza darebbe una striscia sottile.
+ * - Lineari orizzontali (matrice alta un modulo): ingrandimento intero in larghezza. Le barre
+ *   sono alte al più il 60% della larghezza del riquadro, centrate in verticale.
+ *   Un'altezza piena darebbe barre troppo alte per essere lette con comodità.
  * - Lineari ruotati di 90°: le barre sono orizzontali, la lunghezza del codice segue
  *   l'altezza disponibile con il fattore intero più grande.
  */
@@ -17,8 +18,11 @@ object CodeBitmap {
     const val BLACK = 0xFF000000.toInt()
     const val WHITE = 0xFFFFFFFF.toInt()
 
-    /** Sotto questo fattore intero in larghezza un lineare orizzontale è troppo stretto per essere letto bene. */
-    private const val MIN_HORIZONTAL_FACTOR = 2
+    /**
+     * Sotto questo fattore intero in larghezza un lineare orizzontale è troppo stretto per essere
+     * letto bene: a 2 px per modulo su uno schermo denso sono circa 0,12 mm.
+     */
+    private const val MIN_HORIZONTAL_FACTOR = 3
 
     data class PixelSize(val width: Int, val height: Int)
 
@@ -32,7 +36,7 @@ object CodeBitmap {
      * Sceglie la disposizione di un lineare di [moduleCount] moduli in un riquadro
      * [maxWidth] x [maxHeight], confrontando i fattori interi che ciascuna consente.
      *
-     * - Orizzontale se il fattore in larghezza è almeno 2.
+     * - Orizzontale se il fattore in larghezza è almeno 3.
      * - Altrimenti ruotato, se ruotando il fattore in altezza è maggiore.
      * - Altrimenti orizzontale, se entra almeno con fattore 1.
      * - `null` se non entra in nessuna delle due disposizioni.
@@ -48,6 +52,15 @@ object CodeBitmap {
             horizontalFactor >= 1 -> Orientation.HORIZONTAL
             else -> null
         }
+    }
+
+    /**
+     * Altezza in pixel delle barre orizzontali: il 60% della larghezza del riquadro,
+     * al più l'altezza disponibile, e almeno 1 pixel.
+     */
+    fun horizontalBarHeight(maxWidth: Int, maxHeight: Int): Int {
+        require(maxWidth > 0 && maxHeight > 0) { "I massimi devono essere positivi" }
+        return minOf(maxHeight, maxOf(1, maxWidth * 3 / 5))
     }
 
     /**
@@ -98,7 +111,10 @@ object CodeBitmap {
             return Fit(Orientation.HORIZONTAL, size)
         }
         return when (chooseLinearOrientation(matrix.width, maxWidth, maxHeight) ?: return null) {
-            Orientation.HORIZONTAL -> Fit(Orientation.HORIZONTAL, outputSize(matrix.width, 1, maxWidth, maxHeight))
+            Orientation.HORIZONTAL -> Fit(
+                Orientation.HORIZONTAL,
+                outputSize(matrix.width, 1, maxWidth, horizontalBarHeight(maxWidth, maxHeight)),
+            )
             Orientation.ROTATED -> Fit(Orientation.ROTATED, rotatedOutputSize(matrix.width, maxWidth, maxHeight))
         }
     }

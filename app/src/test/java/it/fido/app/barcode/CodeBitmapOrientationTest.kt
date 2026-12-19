@@ -21,13 +21,19 @@ class CodeBitmapOrientationTest {
     }
 
     @Test
-    fun choose_horizontalAtExactlyTwoEvenIfRotatedIsLarger() {
-        // 540 moduli in 1080 px: fattore 2, non si ruota anche se in altezza ci sta di più.
-        assertEquals(Orientation.HORIZONTAL, CodeBitmap.chooseLinearOrientation(540, 1080, 3000))
+    fun choose_horizontalAtExactlyThreeEvenIfRotatedIsLarger() {
+        // 360 moduli in 1080 px: fattore 3, non si ruota anche se in altezza ci sta di più.
+        assertEquals(Orientation.HORIZONTAL, CodeBitmap.chooseLinearOrientation(360, 1080, 3000))
     }
 
     @Test
-    fun choose_rotatedWhenWidthFactorIsBelowTwoAndHeightFactorIsLarger() {
+    fun choose_rotatedWhenWidthFactorIsTwo() {
+        // 540 moduli in 1080 px: fattore 2 è sotto la soglia di 3, in altezza il fattore è 5.
+        assertEquals(Orientation.ROTATED, CodeBitmap.chooseLinearOrientation(540, 1080, 3000))
+    }
+
+    @Test
+    fun choose_rotatedWhenWidthFactorIsBelowThreeAndHeightFactorIsLarger() {
         // 600 moduli: 1080 / 600 = 1 in larghezza, 2000 / 600 = 3 in altezza.
         assertEquals(Orientation.ROTATED, CodeBitmap.chooseLinearOrientation(600, 1080, 2000))
     }
@@ -53,6 +59,23 @@ class CodeBitmapOrientationTest {
     fun choose_rejectsNonPositiveInput() {
         assertThrows(IllegalArgumentException::class.java) { CodeBitmap.chooseLinearOrientation(0, 10, 10) }
         assertThrows(IllegalArgumentException::class.java) { CodeBitmap.chooseLinearOrientation(10, 0, 10) }
+    }
+
+    // --- horizontalBarHeight ---
+
+    @Test
+    fun horizontalBarHeight_isSixtyPercentOfWidth() {
+        assertEquals(648, CodeBitmap.horizontalBarHeight(1080, 2400))
+    }
+
+    @Test
+    fun horizontalBarHeight_isCappedByAvailableHeight() {
+        assertEquals(300, CodeBitmap.horizontalBarHeight(1080, 300))
+    }
+
+    @Test
+    fun horizontalBarHeight_isAtLeastOnePixel() {
+        assertEquals(1, CodeBitmap.horizontalBarHeight(1, 1000))
     }
 
     // --- rotatedOutputSize ---
@@ -104,11 +127,12 @@ class CodeBitmapOrientationTest {
     }
 
     @Test
-    fun fit_ean13StaysHorizontal() {
+    fun fit_ean13StaysHorizontalWithBarsAtSixtyPercentOfWidth() {
         val matrix = CodeEncoder.encode("4006381333931", CodeFormat.EAN_13)
         val fit = CodeBitmap.fit(matrix, 1080, 1920)!!
         assertEquals(Orientation.HORIZONTAL, fit.orientation)
-        assertEquals(PixelSize(matrix.width * (1080 / matrix.width), 1920), fit.size)
+        // Il 60% di 1080 è 648: le barre non riempiono i 1920 px disponibili.
+        assertEquals(PixelSize(matrix.width * (1080 / matrix.width), 648), fit.size)
     }
 
     @Test
