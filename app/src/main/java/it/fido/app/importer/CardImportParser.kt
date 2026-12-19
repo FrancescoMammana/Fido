@@ -24,8 +24,7 @@ object CardImportParser {
                 reader.readInto(root)
                 val extractor = CardExtractor()
                 extractor.extract(root)
-                // Un array vuoto valido non è un file sbagliato.
-                finish(extractor, cleanEmpty = !reader.failed && reader.sawArray)
+                finish(extractor, cleanEmpty = !reader.failed && isEmptyJsonDocument(root))
             }
             '<' -> {
                 val root = ImportNode("")
@@ -33,7 +32,7 @@ object CardImportParser {
                 reader.readInto(root)
                 val extractor = CardExtractor()
                 extractor.extract(root)
-                finish(extractor, cleanEmpty = !reader.failed && hasContainerElement(root))
+                finish(extractor, cleanEmpty = !reader.failed && isEmptyXmlDocument(root))
             }
             else -> unrecognized()
         }
@@ -55,6 +54,33 @@ object CardImportParser {
         return if (i < text.length) i else -1
     }
 
-    private fun hasContainerElement(node: ImportNode): Boolean =
-        node.children.any { (it.isElement && it.key in ImportKeys.CONTAINER) || hasContainerElement(it) }
+    /**
+     * Il documento è un contenitore davvero vuoto: solo array e oggetti che sono contenitori di
+     * carte, senza valori. Almeno uno è vuoto, come `[]`, `{"cards":[]}`. `[1,2,"x"]` no.
+     */
+    private fun isEmptyJsonDocument(root: ImportNode): Boolean {
+        var foundEmpty = false
+        fun walk(node: ImportNode, top: Boolean): Boolean {
+            val isContainer = (top && node.isArray) || isContainerKey(node.key)
+            if (isContainer && node.children.none { !it.isScalar() }) foundEmpty = true
+            for (child in node.children) {
+                if (child.isScalar()) {
+                    if (child.key.isEmpty()) return false // valore dentro un array
+                } else if (!isContainerKey(child.key) || !walk(child, false)) {
+                    return false
+                }
+            }
+            return true
+        }
+        if (root.children.isEmpty()) return false
+        val contentOnlyContainers = root.children.all { !it.isScalar() && walk(it, true) }
+        return contentOnlyContainers && foundEmpty
+    }
+
+    /** Come [isEmptyJsonDocument], per XML: elementi contenitore di carte, senza altro. */
+    private fun isEmptyXmlDocument(root: ImportNode): Boolean {
+        fun empty(element: ImportNode): Boolean =
+            isContainerKey(element.key) && element.children.all { if (it.isElement) empty(it) else it.isScalar() }
+        return root.children.isNotEmpty() && root.children.all { it.isElement && empty(it) }
+    }
 }

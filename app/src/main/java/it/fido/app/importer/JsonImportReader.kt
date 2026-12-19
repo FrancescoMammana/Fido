@@ -16,16 +16,38 @@ internal class JsonImportReader(private val s: String, start: Int) {
     var failed = false
         private set
 
-    /** Il documento contiene almeno un array. */
-    var sawArray = false
-        private set
-
-    /** Legge il valore alla posizione iniziale e lo aggiunge come figlio di [root]. */
+    /**
+     * Legge tutti i valori di primo livello fino alla fine del testo, uno dopo l'altro
+     * (anche JSON Lines). Ogni valore diventa un figlio di [root]. Un valore rotto viene
+     * segnalato e si riprende dalla voce successiva. Un valore scalare di primo livello è
+     * contenuto estraneo, e viene segnalato allo stesso modo.
+     */
     fun readInto(root: ImportNode) {
-        try {
-            parseValue(root, "", 0)
-        } catch (e: ImportSyntaxError) {
-            failed = true
+        while (true) {
+            skipSpace()
+            if (pos >= n) return
+            val start = pos
+            val before = root.children.size
+            try {
+                parseValue(root, "", 0)
+                val value = root.children[before]
+                if (value.isScalar()) {
+                    value.broken = true
+                    value.slotError = true
+                    failed = true
+                }
+            } catch (e: ImportSyntaxError) {
+                failed = true
+                val slot = if (root.children.size > before) {
+                    root.children[before]
+                } else {
+                    ImportNode("").also { root.children.add(it) }
+                }
+                slot.children.removeAll { !it.isScalar() && it.key !in ImportKeys.FIELD }
+                slot.broken = true
+                slot.slotError = true
+                pos = resyncAfter(start)
+            }
         }
     }
 
@@ -80,7 +102,7 @@ internal class JsonImportReader(private val s: String, start: Int) {
     }
 
     private fun parseArray(node: ImportNode, depth: Int) {
-        sawArray = true
+        node.isArray = true
         pos++ // '['
         while (true) {
             skipSpace()
@@ -119,18 +141,31 @@ internal class JsonImportReader(private val s: String, start: Int) {
         }
     }
 
-    /** Prossima posizione di una nuova voce di array a partire da [start], o la fine del testo. */
+    /**
+     * Prossima posizione di una nuova voce dopo un errore che è iniziato a [start], o la fine
+     * del testo. Una voce inizia con `{` dopo una virgola, una `}` o una `]`, oppure a capo.
+     */
     private fun resyncAfter(start: Int): Int {
         var i = start + 1
         while (i < n) {
-            if (s[i] == '{') {
-                var k = i - 1
-                while (k >= start && s[k].isWhitespace()) k--
-                if (k >= start && (s[k] == ',' || s[k] == '}' || s[k] == ']')) return i
-            }
+            if (s[i] == '{' && isEntryStart(start, i)) return i
             i++
         }
         return n
+    }
+
+    private fun isEntryStart(start: Int, brace: Int): Boolean {
+        var k = brace - 1
+        var newline = false
+        while (k >= start && s[k].isWhitespace()) {
+            if (s[k] == '\n' || s[k] == '\r') newline = true
+            k--
+        }
+        if (k < start) return false
+        val prev = s[k]
+        if (prev == ',' || prev == '}' || prev == ']') return true
+        // A capo dopo un valore, ma non dopo `:`, che apre un valore annidato e non una voce.
+        return newline && prev != ':'
     }
 
     private fun readKey(): String {

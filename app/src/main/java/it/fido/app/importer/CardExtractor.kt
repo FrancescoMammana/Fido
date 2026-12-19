@@ -16,13 +16,27 @@ internal class CardExtractor {
 
     private class Resolved(val code: String, val format: CodeFormat?)
 
-    fun extract(root: ImportNode) = visit(root)
+    /** [root] ha come figli i valori di primo livello: un valore scalare è contenuto estraneo. */
+    fun extract(root: ImportNode) {
+        for (child in root.children) {
+            if (child.isScalar()) {
+                if (child.slotError) addProblem(ImportReason.MALFORMED, null)
+            } else {
+                visit(child)
+            }
+        }
+    }
 
     private fun visit(node: ImportNode) {
         val fields = fieldsOf(node)
         val name = pick(fields, ImportKeys.NAME)
         val code = pick(fields, ImportKeys.CODE)
         when {
+            // Un contenitore con elenchi di carte non è una carta, anche se ha nome e codice.
+            hasContainerChild(node) -> {
+                if (node.broken && node.slotError) addProblem(ImportReason.MALFORMED, name)
+                visitChildren(node)
+            }
             node.broken -> {
                 if (node.slotError || code != null || (name != null && !isContainer(node))) {
                     addProblem(ImportReason.MALFORMED, name)
@@ -79,8 +93,12 @@ internal class CardExtractor {
      * (o con una chiave contenitore). Altrimenti è una carta senza codice.
      */
     private fun isContainer(node: ImportNode): Boolean =
-        ImportKeys.CONTAINER.contains(node.key) ||
-            node.children.any { isStructural(it) && (ImportKeys.CONTAINER.contains(it.key) || hasEntry(it)) }
+        isContainerKey(node.key) ||
+            node.children.any { isStructural(it) && (isContainerKey(it.key) || hasEntry(it)) }
+
+    /** Ha un figlio contenitore di carte che contiene voci (es. `cards`, `loyaltyCards`). */
+    private fun hasContainerChild(node: ImportNode): Boolean =
+        node.children.any { isStructural(it) && isContainerKey(it.key) && hasEntry(it) }
 
     /** Il nodo è una voce o contiene voci. Calcolato una volta per nodo: il tempo resta lineare. */
     private fun hasEntry(node: ImportNode): Boolean {

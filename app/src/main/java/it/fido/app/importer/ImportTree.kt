@@ -30,6 +30,9 @@ internal class ImportNode(
     /** Elemento XML, per distinguerlo da un attributo. */
     var isElement = false
 
+    /** Array JSON, per distinguere `[]` da un oggetto vuoto. */
+    var isArray = false
+
     /** Contenuto non chiuso o non letto fino in fondo. */
     var broken = false
 
@@ -72,6 +75,13 @@ internal object ImportKeys {
         "cards", "carte", "data", "items", "entries", "records", "rows", "list", "elements", "results", "export",
     )
 }
+
+/**
+ * Chiave di contenitore di carte: quelle in [ImportKeys.CONTAINER] o che finiscono per
+ * `cards` o `carte` (es. `loyaltycards`).
+ */
+internal fun isContainerKey(key: String): Boolean =
+    key in ImportKeys.CONTAINER || key.endsWith("cards") || key.endsWith("carte")
 
 /** Chiave normalizzata: minuscole, senza spazi, `_` e `-`. */
 internal fun normalizeKey(raw: String): String =
