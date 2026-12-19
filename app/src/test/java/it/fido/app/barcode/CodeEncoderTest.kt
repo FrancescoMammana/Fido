@@ -2,6 +2,7 @@ package it.fido.app.barcode
 
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.NotFoundException
+import com.google.zxing.common.BitMatrix
 import it.fido.app.domain.CodeFormat
 import it.fido.app.domain.CodeRules
 import org.junit.Assert.assertEquals
@@ -66,11 +67,30 @@ class CodeEncoderTest {
     }
 
     @Test
-    fun linearMatricesHaveQuietZoneOnTheLeft() {
+    fun linearMatricesHaveAtLeastElevenWhiteModulesOnBothSides() {
         samples.filterNot { it.format.isQr }.forEach { (code, format) ->
             val matrix = CodeEncoder.encode(code, format)
-            assertFalse("quiet zone assente per $format", matrix.get(0, 0))
+            val left = leadingWhiteColumns(matrix)
+            val right = trailingWhiteColumns(matrix)
+            assertTrue("quiet zone sinistra $left moduli per $format '$code'", left >= 11)
+            assertTrue("quiet zone destra $right moduli per $format '$code'", right >= 11)
         }
+    }
+
+    /** Colonne bianche consecutive dall'inizio: per un lineare, moduli bianchi a sinistra. */
+    private fun leadingWhiteColumns(matrix: BitMatrix): Int {
+        var count = 0
+        while (count < matrix.width && (0 until matrix.height).none { matrix.get(count, it) }) count++
+        return count
+    }
+
+    /** Colonne bianche consecutive dalla fine: moduli bianchi a destra. */
+    private fun trailingWhiteColumns(matrix: BitMatrix): Int {
+        var count = 0
+        while (count < matrix.width &&
+            (0 until matrix.height).none { matrix.get(matrix.width - 1 - count, it) }
+        ) count++
+        return count
     }
 
     @Test

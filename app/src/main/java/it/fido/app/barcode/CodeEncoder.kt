@@ -14,7 +14,15 @@ import it.fido.app.domain.CodeRules
  */
 object CodeEncoder {
 
+    /** Quiet zone del QR, per lato, in moduli. */
     private const val QR_QUIET_ZONE = 4
+
+    /**
+     * Quiet zone dei lineari in moduli per lato. ZXing interpreta il margine dei
+     * lineari come totale dei due lati, quindi il valore passato è il doppio.
+     */
+    private const val LINEAR_QUIET_ZONE_PER_SIDE = 11
+    private const val LINEAR_MARGIN_HINT = LINEAR_QUIET_ZONE_PER_SIDE * 2
 
     /**
      * @throws IllegalArgumentException se [CodeRules.validate] non accetta il codice.
@@ -30,7 +38,7 @@ object CodeEncoder {
                 EncodeHintType.MARGIN to QR_QUIET_ZONE,
             )
         } else {
-            emptyMap()
+            mapOf(EncodeHintType.MARGIN to LINEAR_MARGIN_HINT)
         }
         return MultiFormatWriter().encode(code, zxingFormat(format), 0, 0, hints)
     }
