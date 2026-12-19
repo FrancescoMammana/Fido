@@ -4,49 +4,57 @@ import android.graphics.Bitmap
 import com.google.zxing.common.BitMatrix
 
 /**
- * Converte la matrice in bitmap bianco e nero, ingrandita di un fattore intero
- * per restare nitida.
+ * Converte la matrice in bitmap bianco e nero.
+ *
+ * - QR (matrice quadrata): ingrandimento di un fattore intero in entrambe le direzioni.
+ * - Lineari (matrice alta un modulo): ingrandimento intero in larghezza, e le barre
+ *   occupano tutta l'altezza massima. Un fattore intero in altezza darebbe una striscia sottile.
  */
 object CodeBitmap {
 
     const val BLACK = 0xFF000000.toInt()
     const val WHITE = 0xFFFFFFFF.toInt()
 
+    data class PixelSize(val width: Int, val height: Int)
+
     /**
-     * Fattore intero più grande con cui una matrice di [moduleWidth] x [moduleHeight]
-     * sta in [maxWidth] x [maxHeight]. Restituisce 0 se non ci sta nemmeno a un pixel per modulo.
+     * Dimensioni in pixel del bitmap finale, entro [maxWidth] x [maxHeight].
+     *
+     * @throws IllegalArgumentException se la matrice non entra nei massimi a un pixel per modulo.
      */
-    fun integerScale(moduleWidth: Int, moduleHeight: Int, maxWidth: Int, maxHeight: Int): Int {
+    fun outputSize(moduleWidth: Int, moduleHeight: Int, maxWidth: Int, maxHeight: Int): PixelSize {
         require(moduleWidth > 0 && moduleHeight > 0) { "La matrice deve avere dimensioni positive" }
         require(maxWidth > 0 && maxHeight > 0) { "I massimi devono essere positivi" }
-        return minOf(maxWidth / moduleWidth, maxHeight / moduleHeight)
+        return if (moduleHeight == 1) {
+            val scale = maxWidth / moduleWidth
+            require(scale >= 1) { "Il codice non entra in larghezza ($maxWidth px)" }
+            PixelSize(moduleWidth * scale, maxHeight)
+        } else {
+            val scale = minOf(maxWidth / moduleWidth, maxHeight / moduleHeight)
+            require(scale >= 1) { "Il codice non entra in ${maxWidth}x$maxHeight" }
+            PixelSize(moduleWidth * scale, moduleHeight * scale)
+        }
     }
 
-    /** Pixel ARGB della matrice ingrandita di [scale], riga per riga. */
-    fun argbPixels(matrix: BitMatrix, scale: Int): IntArray {
-        require(scale >= 1) { "Il fattore di scala deve essere almeno 1" }
-        val width = matrix.width * scale
-        val height = matrix.height * scale
-        val pixels = IntArray(width * height)
-        for (y in 0 until height) {
-            for (x in 0 until width) {
-                pixels[y * width + x] = if (matrix.get(x / scale, y / scale)) BLACK else WHITE
+    /** Pixel ARGB, riga per riga, della matrice ridimensionata a [size]. */
+    fun argbPixels(matrix: BitMatrix, size: PixelSize): IntArray {
+        require(size.width > 0 && size.height > 0) { "Dimensioni non valide" }
+        val pixels = IntArray(size.width * size.height)
+        for (y in 0 until size.height) {
+            val moduleY = y * matrix.height / size.height
+            for (x in 0 until size.width) {
+                val moduleX = x * matrix.width / size.width
+                pixels[y * size.width + x] = if (matrix.get(moduleX, moduleY)) BLACK else WHITE
             }
         }
         return pixels
     }
 
     /**
-     * @throws IllegalArgumentException se la matrice non sta nei massimi nemmeno a un pixel per modulo.
+     * @throws IllegalArgumentException se la matrice non entra nei massimi a un pixel per modulo.
      */
     fun toBitmap(matrix: BitMatrix, maxWidth: Int, maxHeight: Int): Bitmap {
-        val scale = integerScale(matrix.width, matrix.height, maxWidth, maxHeight)
-        require(scale >= 1) { "La matrice non entra in ${maxWidth}x$maxHeight" }
-        return Bitmap.createBitmap(
-            argbPixels(matrix, scale),
-            matrix.width * scale,
-            matrix.height * scale,
-            Bitmap.Config.ARGB_8888,
-        )
+        val size = outputSize(matrix.width, matrix.height, maxWidth, maxHeight)
+        return Bitmap.createBitmap(argbPixels(matrix, size), size.width, size.height, Bitmap.Config.ARGB_8888)
     }
 }

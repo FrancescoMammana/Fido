@@ -5,6 +5,7 @@ import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.LuminanceSource
 import com.google.zxing.MultiFormatReader
+import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.Result
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.common.GlobalHistogramBinarizer
@@ -19,7 +20,14 @@ import com.google.zxing.common.GlobalHistogramBinarizer
  */
 object ZxingTestReader {
 
-    fun read(matrix: BitMatrix, format: BarcodeFormat, itfLength: Int? = null, scale: Int = 4): Result {
+    fun read(matrix: BitMatrix, format: BarcodeFormat, itfLength: Int? = null, scale: Int = 4): Result =
+        decode(MatrixLuminanceSource(matrix, scale), format, itfLength)
+
+    /** Rilettura di pixel ARGB già ridimensionati (es. dal bitmap prodotto da CodeBitmap). */
+    fun readPixels(pixels: IntArray, width: Int, height: Int, format: BarcodeFormat, itfLength: Int? = null): Result =
+        decode(RGBLuminanceSource(width, height, pixels), format, itfLength)
+
+    private fun decode(source: LuminanceSource, format: BarcodeFormat, itfLength: Int?): Result {
         val hints = mutableMapOf<DecodeHintType, Any>(
             DecodeHintType.POSSIBLE_FORMATS to listOf(format),
             DecodeHintType.CHARACTER_SET to "UTF-8",
@@ -28,7 +36,7 @@ object ZxingTestReader {
         if (itfLength != null) {
             hints[DecodeHintType.ALLOWED_LENGTHS] = intArrayOf(itfLength)
         }
-        val bitmap = BinaryBitmap(GlobalHistogramBinarizer(MatrixLuminanceSource(matrix, scale)))
+        val bitmap = BinaryBitmap(GlobalHistogramBinarizer(source))
         return MultiFormatReader().apply { setHints(hints) }.decode(bitmap)
     }
 
