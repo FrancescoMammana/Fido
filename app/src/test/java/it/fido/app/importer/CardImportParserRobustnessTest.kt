@@ -87,6 +87,74 @@ class CardImportParserRobustnessTest {
         assertEquals(listOf("B", "D"), result.problems.map { it.name })
     }
 
+    /**
+     * Per ogni taglio: ogni carta completa prima del taglio è importata una sola volta, con il
+     * suo codice, nell'ordine del file. Nessuna carta compare due volte.
+     */
+    private fun assertTruncationKeepsCompleteCards(doc: String, cards: List<Triple<String, String, String>>) {
+        val names = cards.map { it.first }
+        val codes = cards.associate { it.first to it.second }
+        val ends = cards.map { (_, _, text) -> doc.indexOf(text) + text.length }
+        for (cut in 0..doc.length) {
+            val result = parse(doc.substring(0, cut))
+            val got = result.entries.map { it.name }
+            assertEquals("cut=$cut: duplicati", got.size, got.distinct().size)
+            assertEquals("cut=$cut: ordine", got.sortedBy { names.indexOf(it) }, got)
+            for (entry in result.entries) assertEquals("cut=$cut: codice", codes[entry.name], entry.code)
+            for (i in cards.indices) {
+                if (ends[i] <= cut) assertEquals("cut=$cut: carta ${names[i]}", 1, got.count { it == names[i] })
+            }
+        }
+    }
+
+    private val jsonCards = listOf(
+        Triple("A", "1", """{"name":"A","code":"1"}"""),
+        Triple("B", "2", """{"name":"B","code":"2"}"""),
+        Triple("C", "3", """{"name":"C","code":"3"}"""),
+    )
+    private val jsonZ = Triple("Z", "9", """{"name":"Z","code":"9"}""")
+
+    @Test(timeout = 20_000)
+    fun troncamentoJsonConservaOgniCartaCompletaUnaVolta() {
+        val items = jsonCards.joinToString(",") { it.third }
+        assertTruncationKeepsCompleteCards("[$items]", jsonCards)
+        assertTruncationKeepsCompleteCards("""{"cards":[$items]}""", jsonCards)
+        assertTruncationKeepsCompleteCards("""{"data":{"cards":[$items]}}""", jsonCards)
+        assertTruncationKeepsCompleteCards("""{"cards":[$items],"x":}""", jsonCards)
+        assertTruncationKeepsCompleteCards("""[{"cards":[$items],"x":}, ${jsonZ.third}]""", jsonCards + jsonZ)
+    }
+
+    private val xmlCards = listOf(
+        Triple("A", "1", "<card><name>A</name><code>1</code></card>"),
+        Triple("B", "2", "<card><name>B</name><code>2</code></card>"),
+        Triple("C", "3", "<card><name>C</name><code>3</code></card>"),
+    )
+
+    @Test(timeout = 20_000)
+    fun troncamentoXmlConservaOgniCartaCompletaUnaVolta() {
+        val items = xmlCards.joinToString("") { it.third }
+        assertTruncationKeepsCompleteCards("<cards>$items</cards>", xmlCards)
+        assertTruncationKeepsCompleteCards("<data><cards>$items</cards></data>", xmlCards)
+        assertTruncationKeepsCompleteCards("""<export name="E"><cards>$items</cards></export>""", xmlCards)
+    }
+
+    @Test
+    fun jsonTroncatoDentroContenitoreRecuperaLeCarteComplete() {
+        val result = parse("""{"cards":[{"name":"A","code":"1"},{"name":"B","code":"2"}""")
+
+        assertEquals(listOf("A", "B"), result.entries.map { it.name })
+        assertEquals(1, result.problems.size)
+        assertEquals(ImportReason.MALFORMED, result.problems.single().reason)
+    }
+
+    @Test
+    fun xmlTestoEstraneoDentroContenitoreNonEVuoto() {
+        val result = parse("""<export name="E"><cards>mcard name="X" code="12"/></cards></export>""")
+
+        assertTrue(result.entries.isEmpty())
+        assertEquals(listOf(ImportProblem(0, ImportReason.UNRECOGNIZED_FILE, null)), result.problems)
+    }
+
     @Test(timeout = 20_000)
     fun fileJsonDiCircaCinqueMegabyte() {
         val sb = StringBuilder("[")
