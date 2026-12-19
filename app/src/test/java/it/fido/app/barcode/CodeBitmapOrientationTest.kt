@@ -1,0 +1,142 @@
+package it.fido.app.barcode
+
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.common.BitMatrix
+import it.fido.app.barcode.CodeBitmap.Orientation
+import it.fido.app.barcode.CodeBitmap.PixelSize
+import it.fido.app.domain.CodeFormat
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class CodeBitmapOrientationTest {
+
+    // --- chooseLinearOrientation: funzione pura ---
+
+    @Test
+    fun choose_horizontalWhenWidthFactorIsAtLeastTwo() {
+        // 117 moduli (EAN-13 con quiet zone) in 1080 px: fattore 9 in larghezza.
+        assertEquals(Orientation.HORIZONTAL, CodeBitmap.chooseLinearOrientation(117, 1080, 2000))
+    }
+
+    @Test
+    fun choose_horizontalAtExactlyTwoEvenIfRotatedIsLarger() {
+        // 540 moduli in 1080 px: fattore 2, non si ruota anche se in altezza ci sta di più.
+        assertEquals(Orientation.HORIZONTAL, CodeBitmap.chooseLinearOrientation(540, 1080, 3000))
+    }
+
+    @Test
+    fun choose_rotatedWhenWidthFactorIsBelowTwoAndHeightFactorIsLarger() {
+        // 600 moduli: 1080 / 600 = 1 in larghezza, 2000 / 600 = 3 in altezza.
+        assertEquals(Orientation.ROTATED, CodeBitmap.chooseLinearOrientation(600, 1080, 2000))
+    }
+
+    @Test
+    fun choose_rotatedWhenWidthFactorIsZeroAndHeightFits() {
+        // 1200 moduli: non entra in larghezza a 1080 px, in altezza sì con fattore 1.
+        assertEquals(Orientation.ROTATED, CodeBitmap.chooseLinearOrientation(1200, 1080, 1500))
+    }
+
+    @Test
+    fun choose_horizontalWhenRotatingDoesNotImproveTheFactor() {
+        // 1000 moduli: fattore 1 in larghezza e fattore 1 in altezza, nessun vantaggio a ruotare.
+        assertEquals(Orientation.HORIZONTAL, CodeBitmap.chooseLinearOrientation(1000, 1080, 1500))
+    }
+
+    @Test
+    fun choose_nullWhenNeitherOrientationFits() {
+        assertNull(CodeBitmap.chooseLinearOrientation(2000, 1080, 1500))
+    }
+
+    @Test
+    fun choose_rejectsNonPositiveInput() {
+        assertThrows(IllegalArgumentException::class.java) { CodeBitmap.chooseLinearOrientation(0, 10, 10) }
+        assertThrows(IllegalArgumentException::class.java) { CodeBitmap.chooseLinearOrientation(10, 0, 10) }
+    }
+
+    // --- rotatedOutputSize ---
+
+    @Test
+    fun rotatedOutputSize_usesLargestIntegerFactorInHeight() {
+        assertEquals(PixelSize(1080, 1800), CodeBitmap.rotatedOutputSize(600, 1080, 2000))
+    }
+
+    @Test
+    fun rotatedOutputSize_tooTallForOnePixelPerModuleThrows() {
+        assertThrows(IllegalArgumentException::class.java) { CodeBitmap.rotatedOutputSize(600, 1080, 500) }
+    }
+
+    // --- rotatedArgbPixels ---
+
+    @Test
+    fun rotatedArgbPixels_eachModuleBecomesAFullWidthBand() {
+        val matrix = BitMatrix(3, 1)
+        matrix.set(1, 0)
+
+        // Ogni modulo occupa 2 righe; ogni riga è uniforme su tutta la larghezza.
+        val pixels = CodeBitmap.rotatedArgbPixels(matrix, PixelSize(4, 6))
+        assertEquals(List(4) { W }, pixels.slice(0 until 4))
+        assertEquals(List(4) { W }, pixels.slice(4 until 8))
+        assertEquals(List(4) { B }, pixels.slice(8 until 12))
+        assertEquals(List(4) { B }, pixels.slice(12 until 16))
+        assertEquals(List(4) { W }, pixels.slice(16 until 20))
+        assertEquals(List(4) { W }, pixels.slice(20 until 24))
+    }
+
+    // --- fit ---
+
+    @Test
+    fun fit_longCode128IsRotatedAndReadsBackWithZxing() {
+        val code = "CODICE-LUNGO-0123456789-ABCDEFGHIJKLMNOPQRS"
+        val matrix = CodeEncoder.encode(code, CodeFormat.CODE_128)
+        val fit = CodeBitmap.fit(matrix, 200, 2000)!!
+
+        assertEquals(Orientation.ROTATED, fit.orientation)
+        assertEquals(PixelSize(200, matrix.width * (2000 / matrix.width)), fit.size)
+
+        // La rilettura avviene dopo aver riportato le barre in orizzontale (trasposizione),
+        // perché ZXing legge i lineari per righe.
+        val pixels = CodeBitmap.argbPixels(matrix, fit)
+        val transposed = transpose(pixels, fit.size)
+        val result = ZxingTestReader.readPixels(transposed, fit.size.height, fit.size.width, BarcodeFormat.CODE_128)
+        assertEquals(code, result.text)
+    }
+
+    @Test
+    fun fit_ean13StaysHorizontal() {
+        val matrix = CodeEncoder.encode("4006381333931", CodeFormat.EAN_13)
+        val fit = CodeBitmap.fit(matrix, 1080, 1920)!!
+        assertEquals(Orientation.HORIZONTAL, fit.orientation)
+        assertEquals(PixelSize(matrix.width * (1080 / matrix.width), 1920), fit.size)
+    }
+
+    @Test
+    fun fit_qrIsNeverRotatedAndNullWhenTooLarge() {
+        val matrix = CodeEncoder.encode("https://example.com/card?id=42", CodeFormat.QR)
+        assertEquals(Orientation.HORIZONTAL, CodeBitmap.fit(matrix, 400, 400)!!.orientation)
+        assertNull(CodeBitmap.fit(matrix, 10, 10))
+    }
+
+    @Test
+    fun fit_nullWhenLinearDoesNotFitEitherWay() {
+        val matrix = CodeEncoder.encode("CODICE-LUNGO-0123456789-ABCDEFGHIJKLMNOPQRS", CodeFormat.CODE_128)
+        assertNull(CodeBitmap.fit(matrix, 10, 10))
+    }
+
+    /** Trasposizione dei pixel ARGB: la riga j del risultato è la colonna j dell'originale. */
+    private fun transpose(pixels: IntArray, size: PixelSize): IntArray {
+        val out = IntArray(pixels.size)
+        for (y in 0 until size.height) {
+            for (x in 0 until size.width) {
+                out[x * size.height + y] = pixels[y * size.width + x]
+            }
+        }
+        return out
+    }
+
+    private companion object {
+        const val B = CodeBitmap.BLACK
+        const val W = CodeBitmap.WHITE
+    }
+}
