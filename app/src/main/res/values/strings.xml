@@ -13,4 +13,39 @@
     <string name="delete_message">«%1$s» verrà eliminata da questo dispositivo. L\'operazione non si può annullare.</string>
     <string name="delete_confirm">Elimina</string>
     <string name="delete_cancel">Annulla</string>
+
+    <string name="cards_title">Carte</string>
+    <string name="cards_import">Importa da file</string>
+    <string name="cards_empty_title">Nessuna carta</string>
+    <string name="cards_empty_message">Importa un elenco di carte da un file XML o JSON, per esempio l\'export della tua app fedeltà, per iniziare.</string>
+    <string name="cards_open_description">Mostra il codice di %1$s</string>
+    <string name="cards_delete_description">Elimina %1$s</string>
+
+    <string name="import_result_title">Esito dell\'importazione</string>
+    <string name="import_close">Chiudi</string>
+    <string name="import_none_added">Nessuna carta importata.</string>
+    <plurals name="import_added">
+        <item quantity="one">%d carta importata</item>
+        <item quantity="other">%d carte importate</item>
+    </plurals>
+    <plurals name="import_duplicates">
+        <item quantity="one">%d carta già presente, non duplicata</item>
+        <item quantity="other">%d carte già presenti, non duplicate</item>
+    </plurals>
+    <plurals name="import_problems">
+        <item quantity="one">%d voce non importata</item>
+        <item quantity="other">%d voci non importate</item>
+    </plurals>
+    <string name="import_problem_named">Voce %1$d (%2$s): %3$s</string>
+    <string name="import_problem_unnamed">Voce %1$d: %2$s</string>
+    <string name="import_reason_missing_name">manca il nome</string>
+    <string name="import_reason_missing_code">manca il codice</string>
+    <string name="import_reason_invalid_code">codice non valido</string>
+    <string name="import_reason_malformed">voce illeggibile</string>
+    <string name="import_unrecognized">Il file non è un elenco di carte riconoscibile. Usa un file XML o JSON.</string>
+    <string name="import_failed_too_large">Il file supera il limite di 5 MB.</string>
+    <string name="import_failed_denied">L\'app non ha il permesso di leggere il file selezionato. Scegline un altro.</string>
+    <string name="import_failed_read">Lettura del file non riuscita. Riprova.</string>
+    <string name="import_failed_no_stream">Il file selezionato non si può aprire. Scegline un altro.</string>
+    <string name="import_failed_save">Salvataggio non riuscito. Alcune carte potrebbero essere state salvate: controlla l\'elenco.</string>
 </resources>
