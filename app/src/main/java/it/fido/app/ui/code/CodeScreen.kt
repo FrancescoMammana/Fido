@@ -1,0 +1,189 @@
+package it.fido.app.ui.code
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import it.fido.app.R
+import it.fido.app.barcode.CodeBitmap
+import it.fido.app.barcode.CodeEncoder
+import it.fido.app.domain.Card
+import it.fido.app.domain.CodeFormat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Esito della preparazione del codice, calcolato fuori dal main thread. */
+internal sealed interface CodeRender {
+    data class Ready(val image: ImageBitmap) : CodeRender
+
+    /** Il codice non entra nel riquadro neppure ruotato, oppure non è codificabile. */
+    data object Unavailable : CodeRender
+}
+
+/**
+ * Genera il bitmap del codice alla dimensione in pixel del riquadro, così viene mostrato 1:1.
+ * Non lancia eccezioni per il caso «non entra»: restituisce [CodeRender.Unavailable].
+ */
+internal fun renderCode(card: Card, maxWidthPx: Int, maxHeightPx: Int): CodeRender {
+    val matrix = try {
+        CodeEncoder.encode(card.code, card.format)
+    } catch (e: IllegalArgumentException) {
+        return CodeRender.Unavailable
+    }
+    val bitmap = CodeBitmap.render(matrix, maxWidthPx, maxHeightPx) ?: return CodeRender.Unavailable
+    return CodeRender.Ready(bitmap.asImageBitmap())
+}
+
+/** Tag di test: immagine del codice, pulsante Elimina. */
+internal const val TAG_CODE = "codice"
+internal const val TAG_DELETE = "elimina_carta"
+
+/** Chiave di una richiesta di rendering: cambiando una delle sue parti il bitmap viene rigenerato. */
+private data class RenderRequest(
+    val cardId: Long,
+    val code: String,
+    val format: CodeFormat,
+    val widthPx: Int,
+    val heightPx: Int,
+)
+
+/** Schermata a schermo pieno: sfondo bianco, nome, codice e numero leggibile, pulsante Elimina. */
+@Composable
+internal fun CodeScreen(card: Card, onClose: () -> Unit, onDelete: () -> Unit) {
+    val noEffect = remember { MutableInteractionSource() }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+            .clickable(interactionSource = noEffect, indication = null, onClick = onClose)
+            .windowInsetsPadding(WindowInsets.systemBars)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = card.name,
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.Black,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        CodeArea(card = card, modifier = Modifier.weight(1f).fillMaxWidth())
+        Text(
+            text = card.code,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .semantics { contentDescription = "Numero della carta ${card.name}: ${card.code}" }
+                // Un tocco sul numero non chiude la schermata.
+                .clickable(interactionSource = noEffect, indication = null, onClick = {}),
+            color = Color.Black,
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(8.dp))
+        TextButton(
+            onClick = onDelete,
+            modifier = Modifier.testTag(TAG_DELETE),
+            colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
+        ) {
+            Text(stringResource(R.string.code_delete))
+        }
+    }
+}
+
+/**
+ * Riquadro del codice. Il bitmap è generato alla dimensione in pixel del riquadro, fuori dal
+ * main thread, e rigenerato solo se cambiano carta, formato o dimensioni disponibili.
+ */
+@Composable
+private fun CodeArea(card: Card, modifier: Modifier) {
+    val density = LocalDensity.current
+    val noEffect = remember { MutableInteractionSource() }
+    BoxWithConstraints(
+        modifier = modifier.clickable(interactionSource = noEffect, indication = null, onClick = {}),
+        contentAlignment = Alignment.Center,
+    ) {
+        val request = RenderRequest(
+            cardId = card.id,
+            code = card.code,
+            format = card.format,
+            widthPx = with(density) { maxWidth.roundToPx() },
+            heightPx = with(density) { maxHeight.roundToPx() },
+        )
+        val rendered by produceState<Pair<RenderRequest, CodeRender>?>(null, request) {
+            value = if (request.widthPx > 0 && request.heightPx > 0) {
+                request to withContext(Dispatchers.Default) {
+                    renderCode(card, request.widthPx, request.heightPx)
+                }
+            } else {
+                null
+            }
+        }
+        // Il risultato vale solo per la richiesta corrente: niente immagine della carta precedente.
+        val result = rendered?.takeIf { it.first == request }?.second
+
+        when (result) {
+            is CodeRender.Ready -> {
+                val image = result.image
+                val description = stringResource(
+                    if (card.format.isQr) R.string.code_qr_description else R.string.code_barcode_description,
+                    card.name,
+                )
+                Image(
+                    bitmap = image,
+                    contentDescription = description,
+                    filterQuality = FilterQuality.None,
+                    modifier = Modifier.testTag(TAG_CODE).size(
+                        width = with(density) { image.width.toDp() },
+                        height = with(density) { image.height.toDp() },
+                    ),
+                )
+            }
+            CodeRender.Unavailable -> Text(
+                text = stringResource(R.string.code_too_large),
+                modifier = Modifier.padding(16.dp),
+                color = Color.Black,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
+            null -> Unit
+        }
+    }
+}

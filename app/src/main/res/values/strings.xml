@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Fido</string>
+
+    <string name="code_barcode_description">Codice a barre della carta %1$s</string>
+    <string name="code_qr_description">Codice QR della carta %1$s</string>
+    <string name="code_number_description">Numero della carta %1$s</string>
+    <string name="code_too_large">Il codice è troppo grande per essere mostrato qui. Leggi il numero sotto il codice alla cassa.</string>
+    <string name="code_delete">Elimina</string>
+    <string name="code_delete_description">Elimina la carta %1$s</string>
+
+    <string name="delete_title">Eliminare la carta?</string>
+    <string name="delete_message">«%1$s» verrà eliminata da questo dispositivo. L\'operazione non si può annullare.</string>
+    <string name="delete_confirm">Elimina</string>
+    <string name="delete_cancel">Annulla</string>
 </resources>
