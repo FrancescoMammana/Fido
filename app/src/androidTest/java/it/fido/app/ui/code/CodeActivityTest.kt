@@ -7,9 +7,13 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
@@ -29,12 +33,8 @@ import it.fido.app.domain.Card
 import it.fido.app.domain.CodeFormat
 import it.fido.app.ui.delete.DeleteCardActivity
 import java.util.UUID
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.coroutines.startCoroutine
 import kotlin.random.Random
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -65,7 +65,7 @@ class CodeActivityTest {
     fun cleanUp() {
         scenarios.forEach { it.close() }
         scenarios.clear()
-        createdIds.forEach { id -> runSuspend { repository.delete(id) } }
+        createdIds.forEach { id -> runBlocking { repository.delete(id) } }
         createdIds.clear()
     }
 
@@ -77,7 +77,7 @@ class CodeActivityTest {
         val scenario = launchCode(card.id)
 
         waitForCode()
-        val image = composeRule.onNodeWithTag(TAG_CODE, useUnmergedTree = true).captureToImage()
+        val image = composeRule.onNodeWithTag(TAG_CODE).captureToImage()
 
         assertEquals(card.code, decode(image, BarcodeFormat.EAN_13))
         assertNumberShown(card)
@@ -90,7 +90,7 @@ class CodeActivityTest {
         launchCode(card.id)
 
         waitForCode()
-        val image = composeRule.onNodeWithTag(TAG_CODE, useUnmergedTree = true).captureToImage()
+        val image = composeRule.onNodeWithTag(TAG_CODE).captureToImage()
 
         assertEquals(card.code, decode(image, BarcodeFormat.QR_CODE))
         assertNumberShown(card)
@@ -104,7 +104,7 @@ class CodeActivityTest {
         launchCode(card.id)
 
         waitForCode()
-        val image = composeRule.onNodeWithTag(TAG_CODE, useUnmergedTree = true).captureToImage()
+        val image = composeRule.onNodeWithTag(TAG_CODE).captureToImage()
 
         // Se il codice è ruotato il bitmap è più alto che largo: si riporta in orizzontale prima di leggere.
         assertEquals(card.code, decode(image, BarcodeFormat.CODE_128, rotatedIfTall = true))
@@ -119,10 +119,10 @@ class CodeActivityTest {
         val scenario = launchDelete(card.id)
 
         waitForNode(hasTitle())
-        composeRule.onNodeWithTag(TAG_CANCEL).performClick()
+        composeRule.onNodeWithTag(DeleteCardActivity.TAG_CANCEL).performClick()
 
         waitUntilClosed(scenario)
-        assertNotNull(runSuspend { repository.get(card.id) })
+        assertNotNull(runBlocking { repository.get(card.id) })
     }
 
     @Test
@@ -131,10 +131,10 @@ class CodeActivityTest {
         val scenario = launchDelete(card.id)
 
         waitForNode(hasTitle())
-        composeRule.onNodeWithTag(TAG_CONFIRM).performClick()
+        composeRule.onNodeWithTag(DeleteCardActivity.TAG_CONFIRM).performClick()
 
         waitUntilClosed(scenario)
-        assertNull(runSuspend { repository.get(card.id) })
+        assertNull(runBlocking { repository.get(card.id) })
     }
 
     @Test
@@ -145,10 +145,10 @@ class CodeActivityTest {
         waitForCode()
         composeRule.onNodeWithTag(TAG_DELETE).performClick()
         waitForNode(hasTitle())
-        composeRule.onNodeWithTag(TAG_CONFIRM).performClick()
+        composeRule.onNodeWithTag(DeleteCardActivity.TAG_CONFIRM).performClick()
 
         waitUntilClosed(scenario)
-        assertNull(runSuspend { repository.get(card.id) })
+        assertNull(runBlocking { repository.get(card.id) })
     }
 
     // --- carta inesistente ---
@@ -158,6 +158,23 @@ class CodeActivityTest {
         val scenario = ActivityScenario.launch<CodeActivity>(CodeActivity.intent(context, MISSING_ID).newTask())
         scenarios += scenario
 
+        waitUntilClosed(scenario)
+    }
+
+    // --- tocchi ---
+
+    @Test
+    fun tapOnCodeDoesNotCloseButTapOnBackgroundDoes() {
+        val card = addCard(CodeFormat.CODE_128, "TOCCHI-${UUID.randomUUID()}")
+        val scenario = launchCode(card.id)
+        waitForCode()
+
+        composeRule.onNodeWithTag(TAG_CODE).performClick()
+        composeRule.waitForIdle()
+        assertEquals(Lifecycle.State.RESUMED, scenario.state)
+
+        // Angolo in alto a sinistra: fuori dal codice, dal numero e dal pulsante.
+        composeRule.onRoot().performTouchInput { click(Offset(5f, 5f)) }
         waitUntilClosed(scenario)
     }
 
@@ -183,7 +200,7 @@ class CodeActivityTest {
 
     private fun addCard(format: CodeFormat, code: String): Card {
         val name = "Test ${format.name} ${UUID.randomUUID()}"
-        val result = runSuspend { repository.add(name, code, format) }
+        val result = runBlocking { repository.add(name, code, format) }
         val card = (result as? AddResult.Added)?.card
             ?: throw AssertionError("Carta di test non creata: $result")
         createdIds += card.id
@@ -204,15 +221,12 @@ class CodeActivityTest {
     }
 
     /**
-     * L'albero non unito serve per il codice: la sua area è cliccabile (per non chiudere la
-     * schermata) e l'unione dei nodi nasconderebbe il tag dell'immagine.
-     *
      * Attende un nodo facendo avanzare il dispatcher di Compose del test. Con un semplice
      * `waitUntil` lo stato delle coroutine (es. produceState) non viene mai consumato.
      */
     private fun waitForNode(matcher: SemanticsMatcher) {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (composeRule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
+        while (composeRule.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) {
             check(System.currentTimeMillis() < deadline) { "Nodo non comparso in tempo: $matcher" }
             composeRule.waitForIdle()
             Thread.sleep(POLL_MS)
@@ -275,28 +289,7 @@ class CodeActivityTest {
         return prefix.joinToString("") + ((10 - sum % 10) % 10)
     }
 
-    /**
-     * Esegue una funzione suspend con la sola libreria standard: il classpath di test
-     * strumentale ha una versione di kotlinx.coroutines diversa da quella del dispositivo.
-     */
-    private fun <T> runSuspend(block: suspend () -> T): T {
-        val done = CountDownLatch(1)
-        var outcome: Result<T>? = null
-        block.startCoroutine(
-            Continuation(EmptyCoroutineContext) { result ->
-                outcome = result
-                done.countDown()
-            },
-        )
-        check(done.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)) { "Operazione non completata in tempo" }
-        return outcome!!.getOrThrow()
-    }
-
     private companion object {
-        const val TAG_CODE = "codice"
-        const val TAG_DELETE = "elimina_carta"
-        const val TAG_CONFIRM = "conferma_eliminazione"
-        const val TAG_CANCEL = "annulla_eliminazione"
         const val TIMEOUT_MS = 15_000L
         const val POLL_MS = 100L
         const val MISSING_ID = 987_654_321L
