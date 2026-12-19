@@ -1,0 +1,40 @@
+# Piano di sviluppo
+
+## Scelte tecniche
+
+| Tema | Scelta | Motivo |
+|---|---|---|
+| Widget | Jetpack Glance | Elenco scorrevole e aggiornamento da un `Flow` con poco codice, senza `RemoteViewsService`. |
+| Codice dal widget | Activity dedicata a schermo pieno (`CodeActivity`) | Un widget non può occupare tutto lo schermo né alzare la luminosità. Si apre con un tocco, fuori dal task dell'app. |
+| Persistenza | Room | Indice univoco sul codice (niente duplicati anche in caso di scritture concorrenti) e `Flow` osservabile. |
+| Generazione codici | ZXing `core` | ML Kit legge soltanto. ZXing è puro JVM, quindi testabile senza emulatore. |
+| Lettura codici e testo | ML Kit con modelli inclusi nell'APK | Legge codice e numero stampato, tutto in locale. |
+| Privacy | Permesso `INTERNET` e componenti di telemetria rimossi dal manifest, backup disattivato | I dati non possono lasciare il dispositivo. |
+| Dipendenze | Contenitore manuale in `FidoApplication` | L'app è piccola, un framework di DI sarebbe eccessivo. |
+
+`minSdk` resta 26, come da specifiche.
+
+## Pacchetti (`it.fido.app`)
+
+- `domain`: modelli, validazione, riconoscimento del formato. Kotlin puro, nessun import Android.
+- `barcode`: da codice a matrice (ZXing) e da matrice a bitmap.
+- `data`: Room e `CardRepository`, unico punto di scrittura delle carte.
+- `importer`: parser XML e JSON. Kotlin puro.
+- `ui`: schermate Compose, una cartella per funzione.
+- `scan`: fotocamera e ML Kit.
+- `widget`: widget Glance.
+
+## Issue e test
+
+Le issue si svolgono in ordine, una alla volta.
+
+| # | Issue | Test unitari | Test strumentali |
+|---|---|---|---|
+| 1 | Dominio, validazione e generazione dei codici | validazione, formato automatico, generazione (con rilettura ZXing) | nessuno |
+| 2 | Persistenza e deduplicazione | regole di deduplicazione | DAO, persistenza dopo riapertura |
+| 3 | Parser di importazione XML e JSON | parsing, voci malformate, duplicati nel file | nessuno |
+| 4 | Visualizzazione del codice e cancellazione con conferma | nessuno | codice mostrato e leggibile, conferma e annullamento |
+| 5 | Elenco carte e importazione nell'app | esito dell'importazione | elenco, importazione, cancellazione |
+| 6 | Aggiunta manuale | stato del modulo | carta valida, codice non valido, duplicato |
+| 7 | Widget | nessuno | aggiornamento, apertura del codice, cancellazione, aggiunta |
+| 8 | Aggiunta con fotocamera | scelta della proposta da codice e testo | riconoscimento da immagine, conferma e salvataggio |
