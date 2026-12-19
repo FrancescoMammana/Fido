@@ -4,7 +4,7 @@
 
     <string name="code_barcode_description">Codice a barre della carta %1$s</string>
     <string name="code_qr_description">Codice QR della carta %1$s</string>
-    <string name="code_number_description">Numero della carta %1$s</string>
+    <string name="code_number_description">Numero della carta %1$s: %2$s</string>
     <string name="code_too_large">Il codice è troppo grande per essere mostrato qui. Leggi il numero sotto il codice alla cassa.</string>
     <string name="code_delete">Elimina</string>
     <string name="code_delete_description">Elimina la carta %1$s</string>

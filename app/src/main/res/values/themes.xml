@@ -13,6 +13,7 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:backgroundDimEnabled">false</item>
+        <!-- Velo scuro dei dialoghi sulla finestra sotto: sulla schermata del codice e sulla home. -->
+        <item name="android:backgroundDimEnabled">true</item>
     </style>
 </resources>

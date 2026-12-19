@@ -2,7 +2,7 @@ package it.fido.app.ui.code
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,13 +21,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -83,12 +82,15 @@ private data class RenderRequest(
 /** Schermata a schermo pieno: sfondo bianco, nome, codice e numero leggibile, pulsante Elimina. */
 @Composable
 internal fun CodeScreen(card: Card, onClose: () -> Unit, onDelete: () -> Unit) {
-    val noEffect = remember { MutableInteractionSource() }
+    val numberDescription = stringResource(R.string.code_number_description, card.name, card.code)
+    val deleteDescription = stringResource(R.string.code_delete_description, card.name)
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // Un tocco sullo sfondo chiude. Il pointerInput non aggiunge semantica di clic
+            // e non unisce i nodi: codice e numero consumano i propri tocchi.
+            .pointerInput(onClose) { detectTapGestures(onTap = { onClose() }) }
             .background(Color.White)
-            .clickable(interactionSource = noEffect, indication = null, onClick = onClose)
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -108,9 +110,9 @@ internal fun CodeScreen(card: Card, onClose: () -> Unit, onDelete: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 12.dp)
-                .semantics { contentDescription = "Numero della carta ${card.name}: ${card.code}" }
+                .semantics { contentDescription = numberDescription }
                 // Un tocco sul numero non chiude la schermata.
-                .clickable(interactionSource = noEffect, indication = null, onClick = {}),
+                .pointerInput(Unit) { detectTapGestures(onTap = {}) },
             color = Color.Black,
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
@@ -120,7 +122,9 @@ internal fun CodeScreen(card: Card, onClose: () -> Unit, onDelete: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         TextButton(
             onClick = onDelete,
-            modifier = Modifier.testTag(TAG_DELETE),
+            modifier = Modifier
+                .testTag(TAG_DELETE)
+                .semantics { contentDescription = deleteDescription },
             colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
         ) {
             Text(stringResource(R.string.code_delete))
@@ -135,9 +139,9 @@ internal fun CodeScreen(card: Card, onClose: () -> Unit, onDelete: () -> Unit) {
 @Composable
 private fun CodeArea(card: Card, modifier: Modifier) {
     val density = LocalDensity.current
-    val noEffect = remember { MutableInteractionSource() }
     BoxWithConstraints(
-        modifier = modifier.clickable(interactionSource = noEffect, indication = null, onClick = {}),
+        // Un tocco sul codice non chiude la schermata: il tocco è consumato qui.
+        modifier = modifier.pointerInput(Unit) { detectTapGestures(onTap = {}) },
         contentAlignment = Alignment.Center,
     ) {
         val request = RenderRequest(
