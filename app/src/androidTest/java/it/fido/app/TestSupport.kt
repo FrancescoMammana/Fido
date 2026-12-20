@@ -1,0 +1,95 @@
+package it.fido.app
+
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import it.fido.app.data.AddResult
+import it.fido.app.data.CardRepository
+import it.fido.app.domain.Card
+import it.fido.app.domain.CodeFormat
+import java.util.UUID
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+
+/** Supporto condiviso dei test strumentali: attese e carte di prova. */
+
+const val TEST_TIMEOUT_MS = 15_000L
+const val TEST_POLL_MS = 100L
+
+/** Repository vero dell'app, lo stesso usato dalle schermate. */
+fun appRepository(): CardRepository =
+    (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as FidoApplication).repository
+
+/**
+ * Attende che [matcher] trovi almeno un nodo. Se non c'è nessuna gerarchia Compose (per esempio
+ * tra la chiusura di un'Activity e la ripresa dell'altra) è come non trovarlo: il ciclo continua
+ * fino al timeout, poi fallisce.
+ */
+fun ComposeTestRule.waitForNode(matcher: SemanticsMatcher, timeoutMs: Long = TEST_TIMEOUT_MS) {
+    waitUntilOrFail(timeoutMs, "Nodo non comparso in tempo: $matcher") {
+        onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+    }
+}
+
+/** Attende che nessun nodo risponda a [matcher]. Senza gerarchie Compose il nodo non c'è. */
+fun ComposeTestRule.waitUntilGone(matcher: SemanticsMatcher, timeoutMs: Long = TEST_TIMEOUT_MS) {
+    waitUntilOrFail(timeoutMs, "Nodo ancora presente: $matcher") {
+        onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
+    }
+}
+
+/** Attende che l'Activity [scenario] sia distrutta. */
+fun ComposeTestRule.waitUntilClosed(scenario: ActivityScenario<*>, timeoutMs: Long = TEST_TIMEOUT_MS) {
+    waitUntilOrFail(timeoutMs, "L'Activity non si è chiusa in tempo") {
+        scenario.state == Lifecycle.State.DESTROYED
+    }
+}
+
+/**
+ * Fa avanzare il dispatcher di Compose del test finché [condition] è vera. Con un semplice
+ * `waitUntil` lo stato delle coroutine (per esempio `produceState`) non viene consumato.
+ */
+private fun ComposeTestRule.waitUntilOrFail(timeoutMs: Long, message: String, condition: () -> Boolean) {
+    val deadline = System.currentTimeMillis() + timeoutMs
+    while (!condition()) {
+        check(System.currentTimeMillis() < deadline) { message }
+        waitForIdle()
+        Thread.sleep(TEST_POLL_MS)
+    }
+}
+
+/**
+ * Carte di prova create dal test. Ogni carta viene ricordata per id e per prefisso di codice,
+ * così [cleanUp] elimina solo quelle create dal test, mai quelle dell'utente.
+ */
+class TestCards(private val repository: CardRepository = appRepository()) {
+
+    private val ids = mutableListOf<Long>()
+    private val prefixes = mutableListOf<String>()
+
+    /** Prefisso univoco per i codici di questo test. */
+    fun newPrefix(label: String = "TST"): String =
+        "$label-${UUID.randomUUID().toString().take(8)}-".also { prefixes += it }
+
+    /** Crea una carta e la ricorda. Fallisce se il repository la rifiuta. */
+    fun add(name: String, code: String, format: CodeFormat = CodeFormat.CODE_128): Card {
+        val result = runBlocking { repository.add(name, code, format) }
+        val card = (result as? AddResult.Added)?.card
+            ?: throw AssertionError("Carta di test non creata: $result")
+        ids += card.id
+        return card
+    }
+
+    /** Elimina le carte ricordate e quelle con un prefisso registrato. */
+    fun cleanUp() {
+        runBlocking {
+            repository.cards.first()
+                .filter { it.id in ids || prefixes.any { prefix -> it.code.startsWith(prefix) } }
+                .forEach { repository.delete(it.id) }
+        }
+        ids.clear()
+        prefixes.clear()
+    }
+}

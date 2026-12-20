@@ -196,47 +196,4 @@ class CardRepositoryTest {
 
         assertEquals(CodeFormat.EAN_13, entity.toDomain().format)
     }
-
-    // --- DAO finto in memoria ---
-
-    private class FakeCardDao : CardDao {
-        val rows = mutableListOf<CardEntity>()
-        private val flow = MutableStateFlow<List<CardEntity>>(emptyList())
-        private var nextId = 1L
-        var insertCalls = 0
-
-        /** Se impostata, il prossimo insert trova prima questa riga, come farebbe un altro scrittore. */
-        var conflictingWriterOnNextInsert: CardEntity? = null
-
-        override suspend fun insert(card: CardEntity): Long {
-            insertCalls++
-            conflictingWriterOnNextInsert?.let {
-                rows.add(it)
-                conflictingWriterOnNextInsert = null
-                publish()
-            }
-            // Simula l'indice univoco su code con OnConflictStrategy.IGNORE.
-            if (rows.any { it.code == card.code }) return -1L
-            val id = nextId++
-            rows.add(card.copy(id = id))
-            publish()
-            return id
-        }
-
-        override fun observeAll() = flow
-
-        override suspend fun getById(id: Long): CardEntity? = rows.firstOrNull { it.id == id }
-
-        override suspend fun findByCode(code: String): CardEntity? = rows.firstOrNull { it.code == code }
-
-        override suspend fun deleteById(id: Long): Int {
-            val removed = rows.removeAll { it.id == id }
-            publish()
-            return if (removed) 1 else 0
-        }
-
-        private fun publish() {
-            flow.value = rows.sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
-        }
-    }
 }

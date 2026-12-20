@@ -28,6 +28,10 @@ import com.google.zxing.MultiFormatReader
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.GlobalHistogramBinarizer
 import it.fido.app.FidoApplication
+import it.fido.app.TestCards
+import it.fido.app.appRepository
+import it.fido.app.waitForNode
+import it.fido.app.waitUntilClosed
 import it.fido.app.data.AddResult
 import it.fido.app.domain.Card
 import it.fido.app.domain.CodeFormat
@@ -57,16 +61,15 @@ class CodeActivityTest {
     val composeRule = createEmptyComposeRule()
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val repository = (context.applicationContext as FidoApplication).repository
-    private val createdIds = mutableListOf<Long>()
+    private val repository = appRepository()
+    private val cards = TestCards(repository)
     private val scenarios = mutableListOf<ActivityScenario<*>>()
 
     @After
     fun cleanUp() {
         scenarios.forEach { it.close() }
         scenarios.clear()
-        createdIds.forEach { id -> runBlocking { repository.delete(id) } }
-        createdIds.clear()
+        cards.cleanUp()
     }
 
     // --- codice mostrato e leggibile ---
@@ -118,10 +121,10 @@ class CodeActivityTest {
         val card = addCard(CodeFormat.CODE_128, "ANNULLA-${UUID.randomUUID()}")
         val scenario = launchDelete(card.id)
 
-        waitForNode(hasTitle())
+        composeRule.waitForNode(hasTitle())
         composeRule.onNodeWithTag(DeleteCardActivity.TAG_CANCEL).performClick()
 
-        waitUntilClosed(scenario)
+        composeRule.waitUntilClosed(scenario)
         assertNotNull(runBlocking { repository.get(card.id) })
     }
 
@@ -130,10 +133,10 @@ class CodeActivityTest {
         val card = addCard(CodeFormat.CODE_128, "ELIMINA-${UUID.randomUUID()}")
         val scenario = launchDelete(card.id)
 
-        waitForNode(hasTitle())
+        composeRule.waitForNode(hasTitle())
         composeRule.onNodeWithTag(DeleteCardActivity.TAG_CONFIRM).performClick()
 
-        waitUntilClosed(scenario)
+        composeRule.waitUntilClosed(scenario)
         assertNull(runBlocking { repository.get(card.id) })
     }
 
@@ -144,10 +147,10 @@ class CodeActivityTest {
 
         waitForCode()
         composeRule.onNodeWithTag(TAG_DELETE).performClick()
-        waitForNode(hasTitle())
+        composeRule.waitForNode(hasTitle())
         composeRule.onNodeWithTag(DeleteCardActivity.TAG_CONFIRM).performClick()
 
-        waitUntilClosed(scenario)
+        composeRule.waitUntilClosed(scenario)
         assertNull(runBlocking { repository.get(card.id) })
     }
 
@@ -158,7 +161,7 @@ class CodeActivityTest {
         val scenario = ActivityScenario.launch<CodeActivity>(CodeActivity.intent(context, MISSING_ID).newTask())
         scenarios += scenario
 
-        waitUntilClosed(scenario)
+        composeRule.waitUntilClosed(scenario)
     }
 
     // --- tocchi ---
@@ -175,7 +178,7 @@ class CodeActivityTest {
 
         // Angolo in alto a sinistra: fuori dal codice, dal numero e dal pulsante.
         composeRule.onRoot().performTouchInput { click(Offset(5f, 5f)) }
-        waitUntilClosed(scenario)
+        composeRule.waitUntilClosed(scenario)
     }
 
     // --- due carte di seguito ---
@@ -186,26 +189,20 @@ class CodeActivityTest {
         val second = addCard(CodeFormat.CODE_128, "SECONDA-${UUID.randomUUID()}")
 
         context.startActivity(CodeActivity.intent(context, first.id).newTask())
-        waitForNode(hasText(first.name))
+        composeRule.waitForNode(hasText(first.name))
 
         UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressHome()
 
         context.startActivity(CodeActivity.intent(context, second.id).newTask())
-        waitForNode(hasText(second.name))
+        composeRule.waitForNode(hasText(second.name))
         composeRule.onNodeWithText(second.name).assertIsDisplayed()
         assertNumberShown(second)
     }
 
     // --- helper ---
 
-    private fun addCard(format: CodeFormat, code: String): Card {
-        val name = "Test ${format.name} ${UUID.randomUUID()}"
-        val result = runBlocking { repository.add(name, code, format) }
-        val card = (result as? AddResult.Added)?.card
-            ?: throw AssertionError("Carta di test non creata: $result")
-        createdIds += card.id
-        return card
-    }
+    private fun addCard(format: CodeFormat, code: String): Card =
+        cards.add("Test ${format.name} ${UUID.randomUUID()}", code, format)
 
     private fun launchCode(cardId: Long): ActivityScenario<CodeActivity> =
         ActivityScenario.launch<CodeActivity>(CodeActivity.intent(context, cardId).newTask()).also { scenarios += it }
@@ -216,21 +213,8 @@ class CodeActivityTest {
     private fun Intent.newTask(): Intent = addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     private fun waitForCode() {
-        waitForNode(hasTag(TAG_CODE))
+        composeRule.waitForNode(hasTag(TAG_CODE))
         composeRule.waitForIdle()
-    }
-
-    /**
-     * Attende un nodo facendo avanzare il dispatcher di Compose del test. Con un semplice
-     * `waitUntil` lo stato delle coroutine (es. produceState) non viene mai consumato.
-     */
-    private fun waitForNode(matcher: SemanticsMatcher) {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (composeRule.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) {
-            check(System.currentTimeMillis() < deadline) { "Nodo non comparso in tempo: $matcher" }
-            composeRule.waitForIdle()
-            Thread.sleep(POLL_MS)
-        }
     }
 
     private fun assertNumberShown(card: Card) {
@@ -240,15 +224,6 @@ class CodeActivityTest {
     private fun hasTag(tag: String) = androidx.compose.ui.test.hasTestTag(tag)
     private fun hasText(text: String) = androidx.compose.ui.test.hasText(text)
     private fun hasTitle() = androidx.compose.ui.test.hasText("Eliminare la carta?")
-
-    private fun waitUntilClosed(scenario: ActivityScenario<*>) {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (scenario.state != Lifecycle.State.DESTROYED) {
-            check(System.currentTimeMillis() < deadline) { "L'Activity non si è chiusa in tempo" }
-            composeRule.waitForIdle()
-            Thread.sleep(POLL_MS)
-        }
-    }
 
     /**
      * Rilegge l'immagine catturata dallo schermo. Se il bitmap è più alto che largo il codice è
@@ -290,8 +265,6 @@ class CodeActivityTest {
     }
 
     private companion object {
-        const val TIMEOUT_MS = 15_000L
-        const val POLL_MS = 100L
         const val MISSING_ID = 987_654_321L
     }
 }
