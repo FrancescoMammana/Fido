@@ -15,6 +15,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ActivityScenario
+import it.fido.app.TestCards
+import it.fido.app.appRepository
+import it.fido.app.waitForNode
+import it.fido.app.waitUntilGone
+import it.fido.app.waitUntilClosed
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
@@ -47,10 +52,9 @@ class ImportResultTest {
     val composeRule = createEmptyComposeRule()
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val repository = (context.applicationContext as FidoApplication).repository
+    private val cards = TestCards()
     private val scenarios = mutableListOf<ActivityScenario<*>>()
     private val importFiles = mutableListOf<File>()
-    private val codePrefixes = mutableListOf<String>()
     private var intentsOn = false
 
     @After
@@ -61,11 +65,7 @@ class ImportResultTest {
         intentsOn = false
         importFiles.forEach { it.delete() }
         importFiles.clear()
-        runBlocking {
-            val mine = repository.cards.first().filter { card -> codePrefixes.any { card.code.startsWith(it) } }
-            mine.forEach { repository.delete(it.id) }
-        }
-        codePrefixes.clear()
+        cards.cleanUp()
     }
 
     @Test
@@ -79,10 +79,10 @@ class ImportResultTest {
         val scenario = launchMain()
 
         composeRule.onNodeWithTag(TAG_CARDS_IMPORT_ACTION).performClick()
-        waitForNode(hasText("2 carte importate"))
+        composeRule.waitForNode(hasText("2 carte importate"))
         scenario.recreate()
 
-        waitForNode(hasText("2 carte importate"))
+        composeRule.waitForNode(hasText("2 carte importate"))
         composeRule.onNodeWithTag(TAG_IMPORT_RESULT).assertIsDisplayed()
     }
 
@@ -101,7 +101,7 @@ class ImportResultTest {
         // La ricreazione arriva mentre il file è in lavorazione.
         scenario.recreate()
 
-        waitForNode(hasText("2000 carte importate"), timeoutMs = 60_000)
+        composeRule.waitForNode(hasText("2000 carte importate"), timeoutMs = 60_000)
     }
 
     @Test
@@ -109,16 +109,16 @@ class ImportResultTest {
         val name = "Indietro ${newPrefix()}"
         addCard(name)
         launchMain()
-        waitForNode(hasText(name))
+        composeRule.waitForNode(hasText(name))
 
         composeRule.onNodeWithText(name).performClick()
-        waitForNode(hasTestTag(TAG_CODE))
+        composeRule.waitForNode(hasTestTag(TAG_CODE))
         UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
 
         // Dall'elenco, Indietro deve riportare all'elenco, non alla home. Il nome compare anche nella
         // schermata del codice: si controllano il contenitore dell'elenco e l'assenza del codice.
-        waitUntilGone(hasTestTag(TAG_CODE))
-        waitForNode(hasTestTag(TAG_CARDS_LIST))
+        composeRule.waitUntilGone(hasTestTag(TAG_CODE))
+        composeRule.waitForNode(hasTestTag(TAG_CARDS_LIST))
         composeRule.onNodeWithText(name).assertIsDisplayed()
     }
 
@@ -131,26 +131,20 @@ class ImportResultTest {
         launchMain()
 
         composeRule.onNodeWithTag(TAG_CARDS_IMPORT_ACTION).performClick()
-        waitForNode(hasText("500 voci non importate"))
+        composeRule.waitForNode(hasText("500 voci non importate"))
         composeRule.onNodeWithTag(TAG_IMPORT_PROBLEMS).performScrollToIndex(499)
         composeRule.onNodeWithText("Voce 500 (Voce 500): manca il codice").assertIsDisplayed()
 
         composeRule.onNodeWithTag(TAG_IMPORT_RESULT_CLOSE).performClick()
-        waitUntilGone(hasTestTag(TAG_IMPORT_RESULT))
+        composeRule.waitUntilGone(hasTestTag(TAG_IMPORT_RESULT))
     }
 
     // --- helper ---
 
-    private fun newPrefix(): String {
-        val prefix = "RIS-${UUID.randomUUID().toString().take(8)}-"
-        codePrefixes += prefix
-        return prefix
-    }
+    private fun newPrefix(): String = cards.newPrefix()
 
     private fun addCard(name: String) {
-        val code = "${newPrefix()}X"
-        val result = runBlocking { repository.add(name, code, CodeFormat.CODE_128) }
-        check(result is AddResult.Added) { "Carta di test non creata: $result" }
+        cards.add(name, "${newPrefix()}X")
     }
 
     private fun initIntents() {
@@ -173,26 +167,4 @@ class ImportResultTest {
         return file
     }
 
-    private fun waitForNode(matcher: SemanticsMatcher, timeoutMs: Long = TIMEOUT_MS) {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (composeRule.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) {
-            check(System.currentTimeMillis() < deadline) { "Nodo non comparso in tempo: $matcher" }
-            composeRule.waitForIdle()
-            Thread.sleep(POLL_MS)
-        }
-    }
-
-    private fun waitUntilGone(matcher: SemanticsMatcher) {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (composeRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) {
-            check(System.currentTimeMillis() < deadline) { "Nodo ancora presente: $matcher" }
-            composeRule.waitForIdle()
-            Thread.sleep(POLL_MS)
-        }
-    }
-
-    private companion object {
-        const val TIMEOUT_MS = 15_000L
-        const val POLL_MS = 100L
-    }
 }

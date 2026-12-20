@@ -15,6 +15,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.test.core.app.ActivityScenario
+import it.fido.app.TestCards
+import it.fido.app.appRepository
+import it.fido.app.waitForNode
+import it.fido.app.waitUntilGone
+import it.fido.app.waitUntilClosed
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.Intents.intending
@@ -52,9 +57,8 @@ class CardsListFlowTest {
     val composeRule = createEmptyComposeRule()
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val repository = (context.applicationContext as FidoApplication).repository
-    private val createdIds = mutableListOf<Long>()
-    private val createdCodes = mutableListOf<String>()
+    private val repository = appRepository()
+    private val cards = TestCards(repository)
     private val scenarios = mutableListOf<ActivityScenario<*>>()
     private val importFiles = mutableListOf<File>()
     private var intentsOn = false
@@ -74,12 +78,7 @@ class CardsListFlowTest {
         importFiles.forEach { it.delete() }
         importFiles.clear()
         // Solo le carte create da questi test: per id e per codice univoco.
-        runBlocking {
-            val mine = repository.cards.first().filter { it.id in createdIds || it.code in createdCodes }
-            mine.forEach { repository.delete(it.id) }
-        }
-        createdIds.clear()
-        createdCodes.clear()
+        cards.cleanUp()
     }
 
     @Test
@@ -88,7 +87,7 @@ class CardsListFlowTest {
 
         launchMain()
 
-        waitForNode(hasText(card.name))
+        composeRule.waitForNode(hasText(card.name))
         composeRule.onNodeWithText(card.name).assertIsDisplayed()
     }
 
@@ -99,7 +98,7 @@ class CardsListFlowTest {
             .respondWith(Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null))
         val card = addCard("Apri ${uuid()}")
         launchMain()
-        waitForNode(hasText(card.name))
+        composeRule.waitForNode(hasText(card.name))
 
         composeRule.onNodeWithText(card.name).performClick()
 
@@ -110,13 +109,13 @@ class CardsListFlowTest {
     fun deleteFromListIsConfirmedBeforeRemoving() {
         val card = addCard("Elimina ${uuid()}")
         launchMain()
-        waitForNode(hasText(card.name))
+        composeRule.waitForNode(hasText(card.name))
 
         composeRule.onNodeWithContentDescription("Elimina ${card.name}").performClick()
-        waitForNode(hasTestTag(DeleteCardActivity.TAG_CONFIRM))
+        composeRule.waitForNode(hasTestTag(DeleteCardActivity.TAG_CONFIRM))
         composeRule.onNodeWithTag(DeleteCardActivity.TAG_CANCEL).performClick()
 
-        waitForNode(hasText(card.name))
+        composeRule.waitForNode(hasText(card.name))
         assertEquals(card.name, runBlocking { repository.get(card.id)?.name })
     }
 
@@ -124,22 +123,22 @@ class CardsListFlowTest {
     fun confirmedDeleteRemovesTheCardFromListAndRepository() {
         val card = addCard("Cancella ${uuid()}")
         launchMain()
-        waitForNode(hasText(card.name))
+        composeRule.waitForNode(hasText(card.name))
 
         composeRule.onNodeWithContentDescription("Elimina ${card.name}").performClick()
-        waitForNode(hasTestTag(DeleteCardActivity.TAG_CONFIRM))
+        composeRule.waitForNode(hasTestTag(DeleteCardActivity.TAG_CONFIRM))
         composeRule.onNodeWithTag(DeleteCardActivity.TAG_CONFIRM).performClick()
 
-        waitUntilGone(hasText(card.name))
+        composeRule.waitUntilGone(hasText(card.name))
         assertNull(runBlocking { repository.get(card.id) })
     }
 
     @Test
     fun importFromFileShowsTheResultWithCountsAndProblems() {
         val suffix = uuid()
-        val codeA = "IMP-A-$suffix"
-        val codeB = "IMP-B-$suffix"
-        createdCodes += listOf(codeA, codeB)
+        val prefix = cards.newPrefix("IMP")
+        val codeA = "${prefix}A"
+        val codeB = "${prefix}B"
         val file = writeImportFile(
             """[
                 {"name":"Import A $suffix","code":"$codeA"},
@@ -153,26 +152,18 @@ class CardsListFlowTest {
 
         composeRule.onNodeWithTag(TAG_CARDS_IMPORT_ACTION).performClick()
 
-        waitForNode(hasText("2 carte importate"))
+        composeRule.waitForNode(hasText("2 carte importate"))
         composeRule.onNodeWithText("1 voce non importata").assertIsDisplayed()
         composeRule.onNodeWithText("Voce 3 (Senza codice $suffix): manca il codice").assertIsDisplayed()
         composeRule.onNodeWithTag(TAG_IMPORT_RESULT_CLOSE).performClick()
-        waitUntilGone(hasTestTag(TAG_IMPORT_RESULT))
+        composeRule.waitUntilGone(hasTestTag(TAG_IMPORT_RESULT))
     }
 
     // --- helper ---
 
     private fun uuid(): String = UUID.randomUUID().toString()
 
-    private fun addCard(name: String): Card {
-        val code = "LISTA-${uuid()}"
-        createdCodes += code
-        val result = runBlocking { repository.add(name, code, CodeFormat.CODE_128) }
-        val card = (result as? AddResult.Added)?.card
-            ?: throw AssertionError("Carta di test non creata: $result")
-        createdIds += card.id
-        return card
-    }
+    private fun addCard(name: String): Card = cards.add(name, "LISTA-${uuid()}")
 
     private fun launchMain() {
         scenarios += ActivityScenario.launch(MainActivity::class.java)
@@ -193,26 +184,4 @@ class CardsListFlowTest {
     }
 
     /** Attende un nodo facendo avanzare il dispatcher di Compose, come negli altri test. */
-    private fun waitForNode(matcher: SemanticsMatcher) {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (composeRule.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) {
-            check(System.currentTimeMillis() < deadline) { "Nodo non comparso in tempo: $matcher" }
-            composeRule.waitForIdle()
-            Thread.sleep(POLL_MS)
-        }
-    }
-
-    private fun waitUntilGone(matcher: SemanticsMatcher) {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (composeRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) {
-            check(System.currentTimeMillis() < deadline) { "Nodo ancora presente: $matcher" }
-            composeRule.waitForIdle()
-            Thread.sleep(POLL_MS)
-        }
-    }
-
-    private companion object {
-        const val TIMEOUT_MS = 15_000L
-        const val POLL_MS = 100L
-    }
 }
