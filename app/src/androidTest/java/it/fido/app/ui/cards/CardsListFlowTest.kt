@@ -32,7 +32,7 @@ import it.fido.app.MainActivity
 import it.fido.app.data.AddResult
 import it.fido.app.domain.Card
 import it.fido.app.domain.CodeFormat
-import it.fido.app.ui.add.AddCardActivity
+import it.fido.app.ui.add.AddChooserActivity
 import it.fido.app.ui.code.CodeActivity
 import it.fido.app.ui.delete.DeleteCardActivity
 import java.io.File
@@ -107,9 +107,9 @@ class CardsListFlowTest {
     }
 
     @Test
-    fun addButtonOpensTheManualAddScreen() {
+    fun addButtonOpensTheAddChooser() {
         initIntents()
-        intending(hasComponent(AddCardActivity::class.java.name))
+        intending(hasComponent(AddChooserActivity::class.java.name))
             .respondWith(Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null))
         addCard("Aggiungi ${uuid()}")
         launchMain()
@@ -117,7 +117,7 @@ class CardsListFlowTest {
 
         composeRule.onNodeWithTag(TAG_CARDS_ADD_FAB).performClick()
 
-        intended(hasComponent(AddCardActivity::class.java.name))
+        intended(hasComponent(AddChooserActivity::class.java.name))
     }
 
     @Test

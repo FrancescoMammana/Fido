@@ -2,6 +2,7 @@ package it.fido.app.ui.code
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -14,6 +15,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fido.app.FidoApplication
+import it.fido.app.domain.CardLinks
 import it.fido.app.domain.Card
 import it.fido.app.ui.delete.DeleteCardActivity
 
@@ -73,9 +75,14 @@ class CodeActivity : ComponentActivity() {
         private const val NO_CARD_ID = -1L
         private const val WHITE = 0xFFFFFFFF.toInt()
 
-        /** Intent per mostrare la carta [cardId]. Dal widget aggiungere `FLAG_ACTIVITY_NEW_TASK`. */
+        /**
+         * Intent per mostrare la carta [cardId]. Ha un indirizzo proprio per carta, così due intent
+         * per carte diverse non risultano uguali. Dal widget aggiungere `FLAG_ACTIVITY_NEW_TASK`.
+         */
         fun intent(context: Context, cardId: Long): Intent =
-            Intent(context, CodeActivity::class.java).putExtra(EXTRA_CARD_ID, cardId)
+            Intent(context, CodeActivity::class.java)
+                .setData(Uri.parse(CardLinks.codeLink(cardId)))
+                .putExtra(EXTRA_CARD_ID, cardId)
 
         private fun cardIdFrom(intent: Intent?): Long =
             intent?.getLongExtra(EXTRA_CARD_ID, NO_CARD_ID) ?: NO_CARD_ID

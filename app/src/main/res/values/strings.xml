@@ -60,4 +60,18 @@
     <string name="add_save">Salva</string>
     <string name="add_preview_description">Anteprima del codice</string>
     <string name="add_preview_number">Il codice che verrà salvato: %1$s</string>
+    <string name="chooser_title">Aggiungi una carta</string>
+    <string name="chooser_camera">Con la fotocamera</string>
+    <string name="chooser_camera_soon">Disponibile a breve</string>
+    <string name="chooser_manual">Inserisci a mano</string>
+
+    <string name="widget_label">Carte Fido</string>
+    <string name="widget_description">Le tue carte fedeltà. Tocca una carta per mostrarne il codice alla cassa.</string>
+    <string name="widget_title">Carte</string>
+    <string name="widget_add">Aggiungi</string>
+    <string name="widget_add_description">Aggiungi una carta</string>
+    <string name="widget_empty_title">Nessuna carta</string>
+    <string name="widget_empty_message">Tocca Aggiungi per inserire la prima carta.</string>
+    <string name="widget_failed_message">Impossibile leggere le carte.</string>
+    <string name="widget_open_app">Apri Fido</string>
 </resources>
