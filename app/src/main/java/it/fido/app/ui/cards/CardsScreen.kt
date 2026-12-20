@@ -14,10 +14,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -38,6 +40,8 @@ internal const val TAG_CARDS_IMPORT_BUTTON = "cards_import_button"
 internal const val TAG_CARDS_IMPORT_ACTION = "cards_import_action"
 internal const val TAG_CARDS_LIST = "cards_list"
 internal const val TAG_CARDS_IMPORTING = "cards_importing"
+internal const val TAG_CARDS_ADD_FAB = "cards_add_fab"
+internal const val TAG_CARDS_ADD_BUTTON = "cards_add_button"
 
 /**
  * Schermata principale senza ViewModel: riceve lo stato già pronto, così lo stato vuoto si
@@ -52,11 +56,23 @@ internal fun CardsScreen(
     cards: List<Card>?,
     importState: ImportUiState,
     onImport: () -> Unit,
+    onAdd: () -> Unit,
     onOpen: (Card) -> Unit,
     onDelete: (Card) -> Unit,
     onDismissResult: () -> Unit,
 ) {
     Scaffold(
+        floatingActionButton = {
+            // Con l'elenco vuoto c'è già il pulsante nello stato vuoto: il pulsante fisso serve solo dopo.
+            if (cards != null && cards.isNotEmpty()) {
+                ExtendedFloatingActionButton(
+                    onClick = onAdd,
+                    modifier = Modifier.testTag(TAG_CARDS_ADD_FAB),
+                    icon = { Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null) },
+                    text = { Text(stringResource(R.string.cards_add)) },
+                )
+            }
+        },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.cards_title)) },
@@ -84,7 +100,11 @@ internal fun CardsScreen(
                 }
                 when {
                     cards == null -> Unit
-                    cards.isEmpty() -> EmptyCards(importing = importState.running, onImport = onImport)
+                    cards.isEmpty() -> EmptyCards(
+                        importing = importState.running,
+                        onAdd = onAdd,
+                        onImport = onImport,
+                    )
                     else -> CardList(cards = cards, onOpen = onOpen, onDelete = onDelete)
                 }
             }
@@ -100,8 +120,8 @@ internal fun CardsScreen(
 private fun CardList(cards: List<Card>, onOpen: (Card) -> Unit, onDelete: (Card) -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag(TAG_CARDS_LIST),
-        // Un po' di spazio in fondo: l'ultima riga resta sopra la barra di navigazione.
-        contentPadding = PaddingValues(bottom = 16.dp),
+        // Spazio in fondo: l'ultima riga, col suo cestino, resta sopra il pulsante «Aggiungi» e la barra di navigazione.
+        contentPadding = PaddingValues(bottom = 96.dp),
     ) {
         items(items = cards, key = { it.id }, contentType = { "card" }) { card ->
             CardRow(
@@ -114,7 +134,7 @@ private fun CardList(cards: List<Card>, onOpen: (Card) -> Unit, onDelete: (Card)
 }
 
 @Composable
-private fun EmptyCards(importing: Boolean, onImport: () -> Unit) {
+private fun EmptyCards(importing: Boolean, onAdd: () -> Unit, onImport: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -136,6 +156,16 @@ private fun EmptyCards(importing: Boolean, onImport: () -> Unit) {
         )
         Spacer(Modifier.height(24.dp))
         Button(
+            onClick = onAdd,
+            modifier = Modifier
+                .testTag(TAG_CARDS_ADD_BUTTON)
+                .fillMaxWidth()
+                .heightIn(min = 56.dp),
+        ) {
+            Text(stringResource(R.string.cards_add_first))
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(
             onClick = onImport,
             enabled = !importing,
             modifier = Modifier
