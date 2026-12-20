@@ -6,6 +6,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import it.fido.app.data.AddResult
+import it.fido.app.data.NewCard
 import it.fido.app.data.CardRepository
 import it.fido.app.domain.Card
 import it.fido.app.domain.CodeFormat
@@ -17,6 +18,9 @@ import kotlinx.coroutines.runBlocking
 
 const val TEST_TIMEOUT_MS = 15_000L
 const val TEST_POLL_MS = 100L
+
+/** Id dell'host di prova del widget: diverso da quello dell'app, che non ne usa. */
+const val TEST_WIDGET_HOST_ID = 7103
 
 /** Repository vero dell'app, lo stesso usato dalle schermate. */
 fun appRepository(): CardRepository =
@@ -80,6 +84,21 @@ class TestCards(private val repository: CardRepository = appRepository()) {
             ?: throw AssertionError("Carta di test non creata: $result")
         ids += card.id
         return card
+    }
+
+    /**
+     * Crea più carte (nome, codice) in un'unica transazione: una sola notifica al widget.
+     * Le carte vengono ricordate come [add]. Fallisce se una voce viene rifiutata.
+     */
+    fun addMany(entries: List<Pair<String, String>>): List<Card> {
+        val results = runBlocking {
+            repository.addAll(entries.map { (name, code) -> NewCard(name, code, CodeFormat.CODE_128) })
+        }
+        val created = results.map { result ->
+            (result as? AddResult.Added)?.card ?: throw AssertionError("Carta di test non creata: $result")
+        }
+        ids += created.map { it.id }
+        return created
     }
 
     /** Elimina le carte ricordate e quelle con un prefisso registrato. */
