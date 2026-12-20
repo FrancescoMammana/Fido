@@ -27,7 +27,9 @@ Poi tieni premuto sulla schermata home, scegli "Widget", cerca "Fido" e trascina
 
 ## APK automatico
 
-A ogni modifica su `main` GitHub esegue i test unitari e prepara l'APK firmato. Si scarica dalla scheda [Actions](https://github.com/FrancescoMammana/Fido/actions/workflows/apk.yml): apri l'ultima esecuzione e scendi ad "Artifacts". È un file ZIP disponibile per 30 giorni e serve l'accesso a GitHub.
+A ogni modifica su `main` (esclusi i file `.md`) GitHub esegue i test unitari e pubblica l'APK firmato tra le [Release](https://github.com/FrancescoMammana/Fido/releases).
+
+Per ricevere gli aggiornamenti sul telefono con [Obtainium](https://github.com/ImranR98/Obtainium): "Aggiungi app", incolla `https://github.com/FrancescoMammana/Fido` e conferma.
 
 La chiave di firma si crea una volta sola, con `strumenti/crea-firma.ps1`, e resta fuori dal repository. Va conservata: senza, l'app installata non si può più aggiornare. Gli APK firmati e quelli di `installDebug` hanno firme diverse: per passare dagli uni agli altri bisogna disinstallare l'app, perdendo le carte.
 

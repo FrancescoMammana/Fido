@@ -8,6 +8,9 @@ plugins {
 val keystoreFile = providers.environmentVariable("FIDO_KEYSTORE_FILE").orNull
 val keystorePassword = providers.environmentVariable("FIDO_KEYSTORE_PASSWORD").orNull
 
+// Numero della compilazione su GitHub: fa crescere la versione a ogni APK pubblicato.
+val buildNumber = providers.environmentVariable("FIDO_BUILD").orNull?.toInt()
+
 android {
     namespace = "it.fido.app"
     compileSdk = 37
@@ -16,8 +19,8 @@ android {
         applicationId = "it.fido.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = buildNumber ?: 1
+        versionName = if (buildNumber != null) "1.0.$buildNumber" else "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

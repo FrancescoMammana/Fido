@@ -3,6 +3,7 @@ name: APK
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md']
   pull_request:
   workflow_dispatch:
 
@@ -41,6 +42,7 @@ jobs:
         env:
           FIDO_KEYSTORE_BASE64: ${{ secrets.FIDO_KEYSTORE_BASE64 }}
           FIDO_KEYSTORE_PASSWORD: ${{ secrets.FIDO_KEYSTORE_PASSWORD }}
+          FIDO_BUILD: ${{ github.run_number }}
         run: |
           if [ -z "$FIDO_KEYSTORE_BASE64" ] || [ -z "$FIDO_KEYSTORE_PASSWORD" ]; then
             echo "::error::Mancano i segreti della firma: esegui strumenti/crea-firma.ps1"
@@ -61,3 +63,29 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+  # Obtainium legge le release: una per ogni compilazione di main.
+  release:
+    needs: apk
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Fido-${{ github.run_number }}
+
+      - name: Creazione della release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSIONE: 1.0.${{ github.run_number }}
+        run: |
+          mv app-release.apk "Fido-$VERSIONE.apk"
+          if gh release view "v$VERSIONE" > /dev/null 2>&1; then
+            gh release upload "v$VERSIONE" "Fido-$VERSIONE.apk" --clobber
+          else
+            gh release create "v$VERSIONE" "Fido-$VERSIONE.apk" --target "$GITHUB_SHA" --title "Fido $VERSIONE" --generate-notes
+          fi
