@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
@@ -171,6 +172,30 @@ class AddCardActivityTest {
 
         composeRule.waitUntilClosed(scenario)
         assertEquals(1, savedCards(name).size)
+    }
+
+    @Test
+    fun valuesSurviveRecreateAndSaveWritesOneCard() {
+        val name = "Ricrea $suffix"
+        val code = "QR-RICREA-$suffix"
+        val scenario = launchAdd()
+        composeRule.onNodeWithTag(formatTag(CodeFormat.QR)).performClick()
+        composeRule.onNodeWithTag(TAG_ADD_NAME).performTextInput(name)
+        composeRule.onNodeWithTag(TAG_ADD_CODE).performTextInput(code)
+        composeRule.waitForNode(hasTestTag(TAG_ADD_PREVIEW))
+
+        scenario.recreate()
+
+        composeRule.waitForNode(hasTestTag(TAG_ADD_NAME))
+        composeRule.onNodeWithTag(TAG_ADD_NAME).assert(hasText(name))
+        composeRule.onNodeWithTag(TAG_ADD_CODE).assert(hasText(code))
+        composeRule.onNodeWithTag(formatTag(CodeFormat.QR)).assertIsSelected()
+
+        composeRule.onNodeWithTag(TAG_ADD_SAVE).performClick()
+
+        composeRule.waitUntilClosed(scenario)
+        assertEquals(1, savedCards(name).size)
+        assertEquals(CodeFormat.QR, savedCards(name).single().format)
     }
 
     // --- helper ---
