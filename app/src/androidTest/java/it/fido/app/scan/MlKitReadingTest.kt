@@ -65,17 +65,14 @@ class MlKitReadingTest {
     }
 
     @Test
-    fun printedNumberIsReadFromTextAndProposedAfterThreeFrames() {
+    fun printedNumberIsReadFromTextAndProposedAfterTheRequiredFrames() {
         val bitmap = textImage("1234 5678 90")
 
         val proposal = ScanProposal()
-        val first = proposal.offer(readFrame(bitmap))
-        val second = proposal.offer(readFrame(bitmap))
-        val third = proposal.offer(readFrame(bitmap))
+        val required = ScanProposal.REQUIRED_FRAMES
+        repeat(required - 1) { assertNull(proposal.offer(readFrame(bitmap))) }
 
-        assertNull(first)
-        assertNull(second)
-        assertEquals(ScanCandidate("1234567890", null), third)
+        assertEquals(ScanCandidate("1234567890", null), proposal.offer(readFrame(bitmap)))
     }
 
     @Test

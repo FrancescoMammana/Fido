@@ -3,8 +3,8 @@ package it.fido.app.ui.scan
 import androidx.lifecycle.ViewModel
 import it.fido.app.scan.MlKitFrameReader
 import it.fido.app.scan.ScanAnalyzer
-import it.fido.app.scan.ScanCandidate
-import it.fido.app.scan.ScanProposal
+import it.fido.app.scan.ScanOffer
+import it.fido.app.scan.ScanSession
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlinx.coroutines.channels.Channel
@@ -44,18 +44,43 @@ class ScanViewModel(
     private val reader: MlKitFrameReader = MlKitFrameReader(),
 ) : ViewModel() {
 
-    private val proposal = ScanProposal()
-    private val channel = Channel<ScanCandidate>(Channel.CONFLATED)
+    private val session = ScanSession()
+    private val channel = Channel<ScanOffer>(Channel.CONFLATED)
     private val executor: ExecutorService = Executors.newSingleThreadExecutor { task ->
         Thread(task, "fido-scan").apply { isDaemon = true }
     }
 
     /** Analizzatore dei fotogrammi, da collegare a `ImageAnalysis` con [analysisExecutor]. */
-    internal val analyzer: ScanAnalyzer = ScanAnalyzer(reader, proposal) { candidate -> channel.trySend(candidate) }
+    internal val analyzer: ScanAnalyzer = ScanAnalyzer(reader, session) { offer -> channel.trySend(offer) }
     val analysisExecutor: ExecutorService get() = executor
 
-    /** Codice proposto, una sola volta per apertura del modulo. */
-    val candidates: Flow<ScanCandidate> = channel.receiveAsFlow()
+    /** Proposte dalla fotocamera. Chi le riceve deve chiedere [openFor] prima di aprire il modulo. */
+    val offers: Flow<ScanOffer> = channel.receiveAsFlow()
+
+    /** Apre il modulo per una proposta, se è ancora valida e nessun modulo è aperto. */
+    fun openFor(offer: ScanOffer): Boolean = session.openFor(offer)
+
+    /**
+     * Apre il modulo a mano. Sospende la scansione e scarta le proposte in coda. `false` se un modulo
+     * è già aperto: così il doppio tocco apre un solo modulo.
+     */
+    fun openManual(): Boolean {
+        if (!session.openModule()) return false
+        drainOffers()
+        return true
+    }
+
+    /** Il modulo si è chiuso: con `saved = false` la scansione riparte da zero. */
+    fun moduleClosed(saved: Boolean) {
+        session.moduleClosed(saved)
+        drainOffers()
+    }
+
+    private fun drainOffers() {
+        while (channel.tryReceive().isSuccess) {
+            // Proposte rimaste in canale da un momento precedente: scartate.
+        }
+    }
 
     private val _status = MutableStateFlow(ScanStatus.ASK)
     val status: StateFlow<ScanStatus> = _status.asStateFlow()
@@ -82,9 +107,10 @@ class ScanViewModel(
         if (_torchAvailable.value) _torchOn.value = !_torchOn.value
     }
 
-    /** Riapre la scansione dopo un annullamento del modulo: il conteggio riparte da zero. */
+    /** Riapre la scansione: le proposte in coda vengono scartate, il conteggio riparte da zero. */
     fun resetScan() {
-        proposal.reset()
+        session.resetScan()
+        drainOffers()
     }
 
     override fun onCleared() {

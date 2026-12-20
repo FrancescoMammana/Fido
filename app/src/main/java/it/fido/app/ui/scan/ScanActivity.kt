@@ -60,14 +60,17 @@ class ScanActivity : ComponentActivity() {
     }
 
     private val addCardLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
+        val saved = result.resultCode == RESULT_OK
+        // Annullato: la scansione riparte, con il conteggio da zero.
+        viewModel.moduleClosed(saved)
+        if (saved) {
             setResult(RESULT_OK)
             finish()
-        } else {
-            // Annullato: la scansione riparte, con il conteggio da zero.
-            viewModel.resetScan()
         }
     }
+
+    /** Il binding è stato chiesto e la fotocamera è agganciata: usato dai test. */
+    internal val cameraBound: Boolean get() = camera != null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,7 +111,9 @@ class ScanActivity : ComponentActivity() {
                         viewModel.toggleTorch()
                         applyTorch()
                     },
-                    onManual = { addCardLauncher.launch(AddCardActivity.intent(this)) },
+                    onManual = {
+                        if (viewModel.openManual()) addCardLauncher.launch(AddCardActivity.intent(this))
+                    },
                     onClose = ::finish,
                 )
             }
@@ -116,8 +121,13 @@ class ScanActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.candidates.collect { candidate ->
-                    addCardLauncher.launch(AddCardActivity.intent(this@ScanActivity, candidate.code, candidate.format))
+                viewModel.offers.collect { offer ->
+                    // Una sola apertura: la proposta vecchia o un secondo modulo vengono scartati.
+                    if (viewModel.openFor(offer)) {
+                        addCardLauncher.launch(
+                            AddCardActivity.intent(this@ScanActivity, offer.candidate.code, offer.candidate.format),
+                        )
+                    }
                 }
             }
         }
@@ -141,8 +151,25 @@ class ScanActivity : ComponentActivity() {
         cameraBindRequested = true
         val providerFuture = ProcessCameraProvider.getInstance(this)
         providerFuture.addListener({
+            // Rotazione veloce: questo listener può arrivare dopo la distruzione di questa Activity. In quel
+            // caso non tocca il provider (condiviso con la nuova Activity) né lo stato del ViewModel.
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) {
+                cameraBindRequested = false
+                return@addListener
+            }
             try {
                 val provider = providerFuture.get()
+                val selector = when {
+                    provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) -> CameraSelector.DEFAULT_BACK_CAMERA
+                    provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) -> CameraSelector.DEFAULT_FRONT_CAMERA
+                    else -> null
+                }
+                if (selector == null) {
+                    // Nessuna fotocamera né posteriore né frontale: come se il dispositivo non ne avesse.
+                    cameraBindRequested = false
+                    viewModel.setStatus(ScanStatus.NO_CAMERA)
+                    return@addListener
+                }
                 val preview = Preview.Builder().build().also {
                     it.surfaceProvider = previewView.surfaceProvider
                 }
@@ -157,15 +184,18 @@ class ScanActivity : ComponentActivity() {
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
                     .also { it.setAnalyzer(viewModel.analysisExecutor, viewModel.analyzer) }
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) return@addListener
                 provider.unbindAll()
-                val bound = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                val bound = provider.bindToLifecycle(this, selector, preview, analysis)
                 camera = bound
                 viewModel.setTorchAvailable(bound.cameraInfo.hasFlashUnit())
                 applyTorch()
             } catch (e: Exception) {
-                // Nessun messaggio con dettagli: la schermata mostra la spiegazione e «Inserisci a mano».
                 cameraBindRequested = false
                 camera = null
+                // Activity già distrutta: l'errore non riguarda più la schermata in corso.
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) return@addListener
+                // Nessun messaggio con dettagli: la schermata mostra la spiegazione e «Inserisci a mano».
                 viewModel.setStatus(ScanStatus.CAMERA_ERROR)
             }
         }, ContextCompat.getMainExecutor(this))
