@@ -18,7 +18,9 @@ import it.fido.app.TEST_WIDGET_HOST_ID
  * L'Activity è [ComponentActivity] (già nel manifest di debug per i test Compose), così non serve dichiarare
  * componenti nuovi. Il collegamento richiede `BIND_APPWIDGET`, che la shell ottiene con
  * `UiAutomation.adoptShellPermissionIdentity`: lo si tiene solo per il tempo del collegamento.
- * [release] libera l'host, l'id del widget e l'Activity: va chiamato in `@After`.
+ *
+ * [hide] chiude l'host ma tiene il widget collegato (come la home quando l'utente se ne va);
+ * [show] lo riapre; [release] libera anche l'id. Va chiamato in `@After`.
  */
 class WidgetHarness {
 
@@ -30,14 +32,28 @@ class WidgetHarness {
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var scenario: ActivityScenario<ComponentActivity>? = null
 
-    /** Collega il widget e lo mostra nell'host. Restituisce quando la vista è in schermo. */
+    /** Collega il widget e lo mostra nell'host. */
     fun place(): ActivityScenario<ComponentActivity> {
-        val id = allocateAndBind()
-        appWidgetId = id
+        appWidgetId = allocateAndBind()
+        return show()
+    }
+
+    /** Riapre l'host con il widget già collegato. */
+    fun show(): ActivityScenario<ComponentActivity> {
+        check(appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) { "Widget non collegato" }
         val started = ActivityScenario.launch(ComponentActivity::class.java)
         scenario = started
-        started.onActivity { activity -> attachWidget(activity, id) }
+        started.onActivity { activity -> attachWidget(activity, appWidgetId) }
         return started
+    }
+
+    /** Chiude l'host e lascia il widget collegato. */
+    fun hide() {
+        scenario?.let { started ->
+            started.onActivity { host.stopListening() }
+            started.close()
+        }
+        scenario = null
     }
 
     /** Eseguito sul thread principale: crea la vista del widget e la mostra, con dimensioni vicine a 4x3 celle. */
@@ -74,13 +90,9 @@ class WidgetHarness {
         }
     }
 
-    /** Ferma l'host, chiude l'Activity e libera l'id del widget. Sicuro da chiamare più volte. */
+    /** Chiude l'host e libera l'id del widget. Sicuro da chiamare più volte. */
     fun release() {
-        scenario?.let { started ->
-            started.onActivity { host.stopListening() }
-            started.close()
-        }
-        scenario = null
+        hide()
         if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
             host.deleteAppWidgetId(appWidgetId)
             appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID

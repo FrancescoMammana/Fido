@@ -148,6 +148,44 @@ class CardsWidgetTest {
         waitForText(last.code)
     }
 
+    // --- ritorno alla home: la seconda carta non fa riapparire la prima ---
+
+    @Test
+    fun afterHomeSecondTapShowsSecondCodeAndBackDoesNotBringBackFirst() {
+        val first = addCard("Prima")
+        val second = addCard("Seconda")
+        waitForText(first.name)
+        clickText(first.name)
+        waitForText(first.code)
+
+        device.pressHome()
+        widget.hide()
+        widget.show()
+        waitForText(second.name)
+        clickText(second.name)
+
+        waitForText(second.code)
+        assertNull(device.findObject(By.text(first.code)))
+        device.pressBack()
+        device.waitForIdle()
+        assertNull(device.findObject(By.text(first.code)))
+    }
+
+    // --- nome lungo: il cestino resta visibile e toccabile ---
+
+    @Test
+    fun longNameKeepsTheTrashVisibleAndTappable() {
+        val longName = "Supermercati del Centro Commerciale Lombardia Nord $tag"
+        val card = cards.add(name = longName, code = cards.newPrefix("WID") + "01")
+
+        clickTrash(card.name)
+        waitForText(string(R.string.delete_title))
+        clickText(string(R.string.delete_cancel))
+
+        waitForGone(string(R.string.delete_title))
+        assertNotNull(runBlocking { appRepository().get(card.id) })
+    }
+
     // --- helper ---
 
     private fun addCard(label: String): Card =
