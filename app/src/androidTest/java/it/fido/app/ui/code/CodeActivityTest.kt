@@ -259,7 +259,8 @@ class CodeActivityTest {
 
     /** EAN-13 valido con prefisso casuale; la cifra di controllo GS1 è calcolata qui. */
     private fun ean13(): String {
-        val prefix = (1..12).map { Random.nextInt(10) }
+        // Mai uno zero iniziale: avrebbe le stesse barre di un UPC-A e ZXing lo leggerebbe senza lo zero.
+        val prefix = listOf(Random.nextInt(1, 10)) + List(11) { Random.nextInt(10) }
         val sum = prefix.mapIndexed { i, d -> d * if (i % 2 == 0) 1 else 3 }.sum()
         return prefix.joinToString("") + ((10 - sum % 10) % 10)
     }

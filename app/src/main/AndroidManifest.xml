@@ -37,6 +37,16 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Fido.Code" />
 
+        <!--
+            Aggiunta manuale: avviata dall'app o dal widget. Dal widget sta in un task proprio (taskAffinity
+            vuoto) e compare nei recenti, così chi passa a un'altra app per copiare il codice può tornare al modulo.
+        -->
+        <activity
+            android:name=".ui.add.AddCardActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Fido" />
+
         <!-- Conferma di cancellazione: avviata dalla schermata del codice nello stesso task, o dal widget in un task proprio. -->
         <activity
             android:name=".ui.delete.DeleteCardActivity"

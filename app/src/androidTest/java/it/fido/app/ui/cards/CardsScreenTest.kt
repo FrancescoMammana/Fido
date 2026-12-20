@@ -39,6 +39,32 @@ class CardsScreenTest {
     }
 
     @Test
+    fun emptyStateOffersAddCardAndImport() {
+        var added = false
+        composeRule.setContent {
+            FidoTheme { screen(cards = emptyList(), onAdd = { added = true }) }
+        }
+
+        composeRule.onNodeWithTag(TAG_CARDS_ADD_BUTTON).assertIsDisplayed()
+        composeRule.onNodeWithTag(TAG_CARDS_IMPORT_BUTTON).assertIsDisplayed()
+        composeRule.onNodeWithTag(TAG_CARDS_ADD_BUTTON).performClick()
+        check(added) { "Il pulsante «Aggiungi una carta» non chiama onAdd" }
+    }
+
+    @Test
+    fun addButtonIsShownNextToTheListWhenThereAreCards() {
+        var added = false
+        composeRule.setContent {
+            FidoTheme { screen(cards = listOf(esselunga), onAdd = { added = true }) }
+        }
+
+        composeRule.onNodeWithTag(TAG_CARDS_ADD_FAB).assertIsDisplayed()
+        composeRule.onAllNodes(hasTestTag(TAG_CARDS_ADD_BUTTON)).assertCountEquals(0)
+        composeRule.onNodeWithTag(TAG_CARDS_ADD_FAB).performClick()
+        check(added) { "Il pulsante «Aggiungi» non chiama onAdd" }
+    }
+
+    @Test
     fun nothingIsShownBeforeTheFirstLoadEnds() {
         composeRule.setContent {
             FidoTheme { screen(cards = null) }
@@ -95,12 +121,14 @@ class CardsScreenTest {
     private fun screen(
         cards: List<Card>?,
         importState: ImportUiState = ImportUiState(),
+        onAdd: () -> Unit = {},
         onOpen: (Card) -> Unit = {},
         onDelete: (Card) -> Unit = {},
     ) = CardsScreen(
         cards = cards,
         importState = importState,
         onImport = {},
+        onAdd = onAdd,
         onOpen = onOpen,
         onDelete = onDelete,
         onDismissResult = {},

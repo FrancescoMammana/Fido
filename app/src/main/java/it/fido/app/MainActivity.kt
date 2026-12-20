@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import it.fido.app.domain.Card
+import it.fido.app.ui.add.AddCardActivity
 import it.fido.app.ui.cards.CardsScreen
 import it.fido.app.ui.cards.ImportViewModel
 import it.fido.app.ui.code.CodeActivity
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
                     cards = cards,
                     importState = importState,
                     onImport = { picker.launch(arrayOf("*/*")) },
+                    onAdd = { startActivity(AddCardActivity.intent(this)) },
                     onOpen = { startActivity(CodeActivity.intent(this, it.id)) },
                     onDelete = { startActivity(DeleteCardActivity.intent(this, it.id)) },
                     onDismissResult = importViewModel::dismissResult,
