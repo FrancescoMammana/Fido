@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import it.fido.app.R
 import it.fido.app.waitForNode
+import it.fido.app.ui.scan.ScanActivity
 import it.fido.app.waitUntilClosed
 import org.junit.After
 import org.junit.Rule
@@ -51,14 +52,27 @@ class AddChooserActivityTest {
     }
 
     @Test
-    fun showsBothWaysAndDisablesTheCameraOne() {
+    fun showsBothWaysWithTheCameraEnabled() {
         launchChooser()
         composeRule.waitForNode(hasTestTag(AddChooserActivity.TAG_MANUAL))
 
-        composeRule.onNodeWithTag(AddChooserActivity.TAG_CAMERA).assertIsNotEnabled()
-        composeRule.onNodeWithTag(AddChooserActivity.TAG_CAMERA_NOTE).assertIsDisplayed()
+        composeRule.onNodeWithTag(AddChooserActivity.TAG_CAMERA).assertIsEnabled()
         composeRule.onNodeWithTag(AddChooserActivity.TAG_MANUAL).assertIsEnabled()
-        composeRule.onNodeWithText(context.getString(R.string.chooser_camera_soon)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.chooser_camera)).assertIsDisplayed()
+    }
+
+    @Test
+    fun cameraChoiceOpensTheScanAndClosesTheChooser() {
+        initIntents()
+        intending(hasComponent(ScanActivity::class.java.name))
+            .respondWith(Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null))
+        val scenario = launchChooser()
+        composeRule.waitForNode(hasTestTag(AddChooserActivity.TAG_CAMERA))
+
+        composeRule.onNodeWithTag(AddChooserActivity.TAG_CAMERA).performClick()
+
+        intended(hasComponent(ScanActivity::class.java.name))
+        composeRule.waitUntilClosed(scenario)
     }
 
     @Test
