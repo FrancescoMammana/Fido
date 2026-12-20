@@ -83,7 +83,11 @@ fun ScanScreen(
             ) {
                 TextButton(
                     onClick = onClose,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag(TAG_SCAN_CLOSE),
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .heightIn(min = 48.dp)
+                        .background(ScrimColor, RoundedCornerShape(12.dp))
+                        .testTag(TAG_SCAN_CLOSE),
                 ) {
                     Text(stringResource(R.string.scan_close), color = Color.White)
                 }
