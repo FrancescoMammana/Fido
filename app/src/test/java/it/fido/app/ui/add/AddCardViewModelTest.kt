@@ -224,6 +224,16 @@ class AddCardViewModelTest {
     }
 
     @Test
+    fun scannedFormatStaysAvailableAfterRestoringAnotherChoice() {
+        val handle = SavedStateHandle(mapOf("name" to "Negozio", "code" to "ABC", "format" to "QR"))
+
+        val state = AddCardViewModel.initialState(AddCardInput(code = "ABC", format = CodeFormat.CODE_39), handle)
+
+        assertEquals(CodeFormat.QR, state.input.format)
+        assertEquals(listOf(null, CodeFormat.EAN_13, CodeFormat.CODE_128, CodeFormat.QR, CodeFormat.CODE_39), state.formatChoices)
+    }
+
+    @Test
     fun editsAreWrittenToTheHandle() = vmTest {
         val handle = SavedStateHandle()
         val fixture = Fixture(this, AddCardInput(), handle)

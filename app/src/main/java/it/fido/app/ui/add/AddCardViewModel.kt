@@ -216,7 +216,9 @@ internal class AddCardViewModel(
                 initial.format
             }
             val input = AddCardInput(name = name, code = code, format = format)
-            return AddCardUiState(input = input, formatChoices = AddCardForm.formatChoices(format))
+            // Il formato letto dalla fotocamera resta tra le scelte anche se l'utente ne aveva scelto un altro.
+            val choices = (AddCardForm.formatChoices(initial.format) + AddCardForm.formatChoices(format)).distinct()
+            return AddCardUiState(input = input, formatChoices = choices)
         }
 
         /** Anteprima solo per un codice valido: niente da disegnare altrimenti. */
