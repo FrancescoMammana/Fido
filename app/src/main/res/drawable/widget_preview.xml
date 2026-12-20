@@ -14,7 +14,7 @@
         android:pathData="M20,16h60v10H20z" />
     <path
         android:fillColor="#FF5B3DF5"
-        android:pathData="M172,14h66a12,12 0,0 1 12,12v0a12,12 0,0 1 -12,12h-66a12,12 0,0 1 -12,-12v0a12,12 0,0 1 12,-12z" />
+        android:pathData="M180,14h42a12,12 0,0 1 12,12v0a12,12 0,0 1 -12,12h-42a12,12 0,0 1 -12,-12v0a12,12 0,0 1 12,-12z" />
     <!-- Tre righe: ciascuna centrata a y=64, 106, 148 (sfondo 46-82, 88-124, 130-166). -->
     <path
         android:fillColor="#FFFFFFFF"
