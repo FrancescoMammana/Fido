@@ -14,4 +14,5 @@ enum class ImportFailure {
     READ_ERROR,
     NO_STREAM,
     SAVE_ERROR,
+    UNEXPECTED,
 }

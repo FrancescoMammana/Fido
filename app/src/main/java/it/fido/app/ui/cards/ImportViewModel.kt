@@ -7,9 +7,9 @@ import it.fido.app.FidoApplication
 import it.fido.app.importer.CardImporter
 import it.fido.app.importer.ImportFailure
 import it.fido.app.importer.ImportOutcome
+import it.fido.app.importer.ReadResult
 import it.fido.app.importer.decodeImportText
-import it.fido.app.importer.readAtMost
-import java.io.IOException
+import it.fido.app.importer.readImportFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +28,7 @@ data class ImportUiState(
 /**
  * Importazione da file. La lettura e la scrittura girano in `applicationScope`: una rotazione
  * dello schermo non le interrompe, e l'esito resta nel ViewModel finché non viene chiuso.
+ * Nessuna eccezione deve uscire da `applicationScope`: lì non c'è un gestore e l'app si chiuderebbe.
  */
 class ImportViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -42,7 +43,13 @@ class ImportViewModel(application: Application) : AndroidViewModel(application) 
         if (_state.value.running) return
         _state.value = ImportUiState(running = true)
         app.applicationScope.launch {
-            val outcome = withContext(Dispatchers.IO) { readAndImport(uri) }
+            val outcome = try {
+                withContext(Dispatchers.IO) { readAndImport(uri) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ImportOutcome.Failed(ImportFailure.UNEXPECTED)
+            }
             _state.value = ImportUiState(running = false, outcome = outcome)
         }
     }
@@ -53,23 +60,11 @@ class ImportViewModel(application: Application) : AndroidViewModel(application) 
 
     private suspend fun readAndImport(uri: Uri): ImportOutcome {
         val resolver = getApplication<Application>().contentResolver
-        val stream = try {
-            resolver.openInputStream(uri)
-        } catch (e: SecurityException) {
-            return ImportOutcome.Failed(ImportFailure.DENIED)
-        } catch (e: IOException) {
-            return ImportOutcome.Failed(ImportFailure.READ_ERROR)
-        } ?: return ImportOutcome.Failed(ImportFailure.NO_STREAM)
-
-        val bytes = try {
-            stream.use { readAtMost(it, MAX_IMPORT_BYTES) }
-        } catch (e: SecurityException) {
-            return ImportOutcome.Failed(ImportFailure.DENIED)
-        } catch (e: IOException) {
-            return ImportOutcome.Failed(ImportFailure.READ_ERROR)
+        val read = readImportFile({ resolver.openInputStream(uri) }, MAX_IMPORT_BYTES)
+        val bytes = when (read) {
+            is ReadResult.Bytes -> read.bytes
+            is ReadResult.Failed -> return ImportOutcome.Failed(read.failure)
         }
-        if (bytes == null) return ImportOutcome.Failed(ImportFailure.TOO_LARGE)
-
         return try {
             ImportOutcome.Finished(importer.importText(decodeImportText(bytes)))
         } catch (e: CancellationException) {

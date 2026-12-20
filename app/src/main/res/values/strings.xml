@@ -17,7 +17,7 @@
     <string name="cards_title">Carte</string>
     <string name="cards_import">Importa da file</string>
     <string name="cards_empty_title">Nessuna carta</string>
-    <string name="cards_empty_message">Importa un elenco di carte da un file XML o JSON, per esempio l\'export della tua app fedeltà, per iniziare.</string>
+    <string name="cards_empty_message">Importa le tue carte da un file XML o JSON per iniziare.</string>
     <string name="cards_open_description">Mostra il codice di %1$s</string>
     <string name="cards_delete_description">Elimina %1$s</string>
 
@@ -47,5 +47,6 @@
     <string name="import_failed_denied">L\'app non ha il permesso di leggere il file selezionato. Scegline un altro.</string>
     <string name="import_failed_read">Lettura del file non riuscita. Riprova.</string>
     <string name="import_failed_no_stream">Il file selezionato non si può aprire. Scegline un altro.</string>
+    <string name="import_failed_unexpected">Il file non può essere letto per un errore imprevisto. Riprova con un altro file.</string>
     <string name="import_failed_save">Salvataggio non riuscito. Alcune carte potrebbero essere state salvate: controlla l\'elenco.</string>
 </resources>
