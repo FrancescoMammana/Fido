@@ -15,7 +15,7 @@ import it.fido.app.domain.Card
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -114,11 +114,10 @@ class CardsWidgetTest {
 
         waitForText(string(R.string.chooser_manual))
         waitForText(string(R.string.chooser_camera))
-        waitForText(string(R.string.chooser_camera_soon))
         val camera = checkNotNull(device.findObject(By.clickable(true).hasDescendant(By.text(string(R.string.chooser_camera))))) {
             "Voce della fotocamera non trovata"
         }
-        assertFalse(camera.isEnabled)
+        assertTrue(camera.isEnabled)
     }
 
     @Test

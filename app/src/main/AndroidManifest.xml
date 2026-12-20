@@ -6,6 +6,19 @@
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
+    <!-- Unico permesso aggiunto dall'app: la fotocamera, solo per la scansione. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!--
+        La fotocamera è facoltativa: senza, l'app funziona e «Con la fotocamera» mostra un messaggio.
+        Le feature implicite (fotocamera, autofocus, flash) dichiarate dalle librerie vengono riscritte
+        come facoltative, così il dispositivo non viene escluso dal Play Store.
+    -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+
     <application
         android:name=".FidoApplication"
         android:allowBackup="false"
@@ -66,6 +79,17 @@
             android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.Fido.Dialog" />
+
+        <!--
+            Scansione con la fotocamera: avviata dalla scelta di aggiunta, nello stesso task. Non esportata;
+            si chiude da sola dopo il salvataggio.
+        -->
+        <activity
+            android:name=".ui.scan.ScanActivity"
+            android:autoRemoveFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Fido.Scan" />
 
         <!-- Widget delle carte: il sistema lo registra con APPWIDGET_UPDATE. -->
         <receiver
