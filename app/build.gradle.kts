@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Firma della versione release. Senza queste variabili l'APK resta non firmato.
+val keystoreFile = providers.environmentVariable("FIDO_KEYSTORE_FILE").orNull
+val keystorePassword = providers.environmentVariable("FIDO_KEYSTORE_PASSWORD").orNull
+
 android {
     namespace = "it.fido.app"
     compileSdk = 37
@@ -15,6 +19,16 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    if (keystoreFile != null && keystorePassword != null) {
+        val release = signingConfigs.create("release") {
+            storeFile = file(keystoreFile)
+            storePassword = keystorePassword
+            keyAlias = "fido"
+            keyPassword = keystorePassword
+        }
+        buildTypes.getByName("release").signingConfig = release
     }
 
     buildFeatures {

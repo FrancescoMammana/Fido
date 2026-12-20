@@ -1,0 +1,63 @@
+name: APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Test unitari
+        run: bash ./gradlew testDebugUnitTest
+
+      # Le pull request non ricevono la chiave: si controlla solo che l'app compili.
+      - name: Compilazione senza firma
+        if: github.event_name == 'pull_request'
+        run: bash ./gradlew assembleRelease
+
+      - name: Compilazione firmata
+        if: github.event_name != 'pull_request'
+        env:
+          FIDO_KEYSTORE_BASE64: ${{ secrets.FIDO_KEYSTORE_BASE64 }}
+          FIDO_KEYSTORE_PASSWORD: ${{ secrets.FIDO_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$FIDO_KEYSTORE_BASE64" ] || [ -z "$FIDO_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Mancano i segreti della firma: esegui strumenti/crea-firma.ps1"
+            exit 1
+          fi
+          export FIDO_KEYSTORE_FILE="$RUNNER_TEMP/fido.jks"
+          trap 'rm -f "$FIDO_KEYSTORE_FILE"' EXIT
+          printf '%s' "$FIDO_KEYSTORE_BASE64" | base64 --decode > "$FIDO_KEYSTORE_FILE"
+          # La configuration cache non deve conservare la password.
+          bash ./gradlew --no-configuration-cache assembleRelease
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+
+      - name: Pubblicazione dell'APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Fido-${{ github.run_number }}
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
