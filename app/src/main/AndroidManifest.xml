@@ -55,6 +55,29 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Fido.Dialog" />
 
+        <!--
+            Scelta del modo di aggiunta, dal pulsante dell'app o del widget. Finestra trasparente come la
+            conferma di cancellazione. taskAffinity vuoto: dal widget sta in un task proprio.
+        -->
+        <activity
+            android:name=".ui.add.AddChooserActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Fido.Dialog" />
+
+        <!-- Widget delle carte: il sistema lo registra con APPWIDGET_UPDATE. -->
+        <receiver
+            android:name=".widget.CardsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/cards_widget_info" />
+        </receiver>
+
         <!-- Telemetria di ML Kit: senza questi componenti non viene mai schedulato alcun invio. -->
         <service
             android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
