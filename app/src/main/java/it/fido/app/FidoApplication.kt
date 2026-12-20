@@ -35,7 +35,7 @@ class FidoApplication : Application() {
      * Aggiorna il widget in una coroutine a parte: il salvataggio non aspetta il widget, e un errore
      * del widget non fa fallire né rallentare la modifica già avvenuta.
      */
-    private fun refreshWidget() {
+    fun refreshWidget() {
         applicationScope.launch {
             try {
                 CardsWidget().updateAll(this@FidoApplication)

@@ -21,6 +21,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Aggiorna il widget all'apertura: dopo un errore di lettura ritenta anche così.
+        (application as FidoApplication).refreshWidget()
         val repository = (application as FidoApplication).repository
         setContent {
             FidoTheme {

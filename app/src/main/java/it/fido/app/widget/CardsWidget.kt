@@ -5,7 +5,6 @@ import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,6 +21,7 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
+import kotlinx.coroutines.flow.first
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
@@ -62,9 +62,12 @@ class CardsWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repository = (context.applicationContext as FidoApplication).repository
+        val states = widgetStates(repository.cards)
+        // Il primo stato si legge prima della composizione: una sessione nuova non parte mai dal vuoto,
+        // quindi il widget non lampeggia né perde la posizione di scorrimento.
+        val initial = states.first()
         provideContent {
-            val state by remember { widgetStates(repository.cards) }
-                .collectAsState(initial = WidgetState.Loading)
+            val state by states.collectAsState(initial = initial)
             WidgetBody(state)
         }
     }
@@ -100,7 +103,6 @@ private fun WidgetBody(state: WidgetState) {
         }
         Spacer(GlanceModifier.height(8.dp))
         when (state) {
-            WidgetState.Loading -> Spacer(GlanceModifier.defaultWeight())
             WidgetState.Empty -> Message(
                 title = context.getString(R.string.widget_empty_title),
                 message = context.getString(R.string.widget_empty_message),
@@ -197,7 +199,7 @@ private fun CardRow(card: Card) {
             CardAvatar(card.name)
             Spacer(GlanceModifier.width(12.dp))
             Text(
-                text = shortenForWidget(card.name),
+                text = card.name,
                 modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
