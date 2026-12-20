@@ -62,8 +62,24 @@
     <string name="add_preview_number">Il codice che verrà salvato: %1$s</string>
     <string name="chooser_title">Aggiungi una carta</string>
     <string name="chooser_camera">Con la fotocamera</string>
-    <string name="chooser_camera_soon">Disponibile a breve</string>
     <string name="chooser_manual">Inserisci a mano</string>
+
+    <string name="scan_close">Chiudi</string>
+    <string name="scan_instructions">Inquadra il codice a barre sul retro della carta. Se c\'è, leggo anche il numero stampato.</string>
+    <string name="scan_guide_description">Riquadro in cui inquadrare il codice</string>
+    <string name="scan_torch_on">Spegni la torcia</string>
+    <string name="scan_torch_off">Accendi la torcia</string>
+    <string name="scan_torch_state_on">Accesa</string>
+    <string name="scan_torch_state_off">Spenta</string>
+    <string name="scan_permission_title">Serve l\'accesso alla fotocamera</string>
+    <string name="scan_permission_message">Fido usa la fotocamera solo per leggere il codice della carta. Le immagini non vengono salvate.</string>
+    <string name="scan_permission_denied_forever">Il permesso è stato negato. Puoi concederlo dalle impostazioni dell\'app.</string>
+    <string name="scan_retry">Riprova</string>
+    <string name="scan_open_settings">Apri impostazioni</string>
+    <string name="scan_no_camera_title">Fotocamera non disponibile</string>
+    <string name="scan_no_camera_message">Questo dispositivo non ha una fotocamera utilizzabile. Inserisci la carta a mano.</string>
+    <string name="scan_camera_error_title">Impossibile avviare la fotocamera</string>
+    <string name="scan_camera_error_message">Riprova, oppure inserisci la carta a mano.</string>
 
     <string name="widget_label">Carte Fido</string>
     <string name="widget_description">Le tue carte fedeltà. Tocca una carta per mostrarne il codice alla cassa.</string>
