@@ -1,12 +1,14 @@
 package it.fido.app.ui.cards
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,11 +17,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -33,10 +35,12 @@ import it.fido.app.importer.ImportSummary
 
 internal const val TAG_IMPORT_RESULT = "import_result"
 internal const val TAG_IMPORT_RESULT_CLOSE = "import_result_close"
+internal const val TAG_IMPORT_PROBLEMS = "import_problems"
 
 /**
  * Esito dell'importazione in una finestra. Prima le carte importate, poi quelle già presenti,
- * poi l'elenco scorrevole dei problemi: anche centinaia di voci non bloccano la finestra.
+ * poi l'elenco scorrevole dei problemi. La finestra si adatta al contenuto e occupa al massimo
+ * l'85% dell'altezza; «Chiudi» resta sempre visibile, anche con centinaia di problemi.
  */
 @Composable
 internal fun ImportResultDialog(outcome: ImportOutcome, onDismiss: () -> Unit) {
@@ -44,36 +48,38 @@ internal fun ImportResultDialog(outcome: ImportOutcome, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .fillMaxHeight(0.85f)
-                .testTag(TAG_IMPORT_RESULT),
-            shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 6.dp,
-        ) {
-            Column(Modifier.padding(24.dp)) {
-                Text(
-                    text = stringResource(R.string.import_result_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Spacer(Modifier.height(16.dp))
-                when (outcome) {
-                    is ImportOutcome.Failed -> Text(
-                        text = stringResource(failureMessage(outcome.failure)),
-                        style = MaterialTheme.typography.bodyLarge,
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth(0.92f)
+                    .heightIn(max = maxHeight * 0.85f)
+                    .testTag(TAG_IMPORT_RESULT),
+                shape = MaterialTheme.shapes.extraLarge,
+                tonalElevation = 6.dp,
+            ) {
+                Column(Modifier.padding(24.dp)) {
+                    Text(
+                        text = stringResource(R.string.import_result_title),
+                        style = MaterialTheme.typography.titleLarge,
                     )
-                    is ImportOutcome.Finished -> ImportSummaryContent(
-                        summary = outcome.summary,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(onClick = onDismiss, modifier = Modifier.testTag(TAG_IMPORT_RESULT_CLOSE)) {
-                        Text(stringResource(R.string.import_close))
+                    Spacer(Modifier.height(16.dp))
+                    when (outcome) {
+                        is ImportOutcome.Failed -> Text(
+                            text = stringResource(failureMessage(outcome.failure)),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        is ImportOutcome.Finished -> ImportSummaryContent(
+                            summary = outcome.summary,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(onClick = onDismiss, modifier = Modifier.testTag(TAG_IMPORT_RESULT_CLOSE)) {
+                            Text(stringResource(R.string.import_close))
+                        }
                     }
                 }
             }
@@ -120,8 +126,11 @@ private fun ImportSummaryContent(summary: ImportSummary, modifier: Modifier) {
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(Modifier.height(8.dp))
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                items(items = summary.problems, key = { "${it.position}-${it.reason}" }) { problem ->
+            // L'elenco è statico: nessuna chiave, si usa la posizione. Non occupa più spazio del necessario.
+            LazyColumn(
+                modifier = Modifier.weight(1f, fill = false).fillMaxWidth().testTag(TAG_IMPORT_PROBLEMS),
+            ) {
+                items(summary.problems) { problem ->
                     Text(
                         text = problemText(problem),
                         style = MaterialTheme.typography.bodyMedium,
@@ -131,8 +140,6 @@ private fun ImportSummaryContent(summary: ImportSummary, modifier: Modifier) {
                     )
                 }
             }
-        } else {
-            Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -162,4 +169,5 @@ private fun failureMessage(failure: ImportFailure): Int = when (failure) {
     ImportFailure.READ_ERROR -> R.string.import_failed_read
     ImportFailure.NO_STREAM -> R.string.import_failed_no_stream
     ImportFailure.SAVE_ERROR -> R.string.import_failed_save
+    ImportFailure.UNEXPECTED -> R.string.import_failed_unexpected
 }
