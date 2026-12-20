@@ -2,6 +2,7 @@ package it.fido.app.ui.delete
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fido.app.FidoApplication
 import it.fido.app.R
 import it.fido.app.domain.Card
+import it.fido.app.domain.CardLinks
 import it.fido.app.ui.theme.FidoTheme
 import kotlinx.coroutines.launch
 
@@ -91,6 +93,8 @@ class DeleteCardActivity : ComponentActivity() {
          * avvia senza `FLAG_ACTIVITY_NEW_TASK`, così resta nello stesso task; dal widget va aggiunto.
          */
         fun intent(context: Context, cardId: Long): Intent =
-            Intent(context, DeleteCardActivity::class.java).putExtra(EXTRA_CARD_ID, cardId)
+            Intent(context, DeleteCardActivity::class.java)
+                .setData(Uri.parse(CardLinks.deleteLink(cardId)))
+                .putExtra(EXTRA_CARD_ID, cardId)
     }
 }
