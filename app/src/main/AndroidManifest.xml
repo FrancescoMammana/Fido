@@ -43,6 +43,7 @@
         -->
         <activity
             android:name=".ui.add.AddCardActivity"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.Fido" />
@@ -61,6 +62,7 @@
         -->
         <activity
             android:name=".ui.add.AddChooserActivity"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.Fido.Dialog" />

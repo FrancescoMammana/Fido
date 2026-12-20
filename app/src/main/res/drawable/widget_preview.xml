@@ -4,28 +4,45 @@
     android:height="180dp"
     android:viewportWidth="250"
     android:viewportHeight="180">
+    <!-- Pannello del widget. -->
     <path
         android:fillColor="#FFF4F1F8"
         android:pathData="M12,0h226a12,12 0,0 1 12,12v156a12,12 0,0 1 -12,12H12a12,12 0,0 1 -12,-12V12A12,12 0,0 1 12,0z" />
+    <!-- Intestazione: titolo e pulsante Aggiungi. -->
+    <path
+        android:fillColor="#FF1C1B1F"
+        android:pathData="M20,16h60v10H20z" />
     <path
         android:fillColor="#FF5B3DF5"
         android:pathData="M172,14h66a12,12 0,0 1 12,12v0a12,12 0,0 1 -12,12h-66a12,12 0,0 1 -12,-12v0a12,12 0,0 1 12,-12z" />
+    <!-- Tre righe: ciascuna centrata a y=64, 106, 148 (sfondo 46-82, 88-124, 130-166). -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12,46h226v36H12z" />
+        android:pathData="M24,46h202a8,8 0,0 1 8,8v20a8,8 0,0 1 -8,8H24a8,8 0,0 1 -8,-8V54a8,8 0,0 1 8,-8z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24,88h202a8,8 0,0 1 8,8v20a8,8 0,0 1 -8,8H24a8,8 0,0 1 -8,-8V96a8,8 0,0 1 8,-8z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24,130h202a8,8 0,0 1 8,8v20a8,8 0,0 1 -8,8H24a8,8 0,0 1 -8,-8v-20a8,8 0,0 1 8,-8z" />
+    <!-- Cerchi con l'iniziale, centro a y=64, 106, 148 e x=38. -->
     <path
         android:fillColor="#FF1E5AA8"
-        android:pathData="M24,52a14,14 0,1 1 28,0a14,14 0,1 1 -28,0z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,88h226v36H12z" />
+        android:pathData="M24,64a14,14 0 1,1 28,0a14,14 0 1,1 -28,0z" />
     <path
         android:fillColor="#FF2E7D32"
-        android:pathData="M24,94a14,14 0,1 1 28,0a14,14 0,1 1 -28,0z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,130h226v36H12z" />
+        android:pathData="M24,106a14,14 0 1,1 28,0a14,14 0 1,1 -28,0z" />
     <path
         android:fillColor="#FF8E3B6E"
-        android:pathData="M24,136a14,14 0,1 1 28,0a14,14 0,1 1 -28,0z" />
+        android:pathData="M24,148a14,14 0 1,1 28,0a14,14 0 1,1 -28,0z" />
+    <!-- Barre grigie al posto dei nomi, centrate sulle stesse righe. -->
+    <path
+        android:fillColor="#FF79747E"
+        android:pathData="M62,59h120v10H62z" />
+    <path
+        android:fillColor="#FF79747E"
+        android:pathData="M62,101h96v10H62z" />
+    <path
+        android:fillColor="#FF79747E"
+        android:pathData="M62,143h108v10H62z" />
 </vector>
