@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import it.fido.app.FidoApplication
@@ -35,6 +36,7 @@ class AddCardActivity : ComponentActivity() {
                         repository = app.repository,
                         saveScope = app.applicationScope,
                         initial = initial,
+                        handle = createSavedStateHandle(),
                     )
                 }
             },

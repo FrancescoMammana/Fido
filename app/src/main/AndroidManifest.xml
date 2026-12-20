@@ -38,13 +38,12 @@
             android:theme="@style/Theme.Fido.Code" />
 
         <!--
-            Aggiunta manuale: avviata dall'app o dal widget. Come la conferma, può stare in un task proprio
-            (taskAffinity vuoto) e non compare nei recenti.
+            Aggiunta manuale: avviata dall'app o dal widget. Dal widget sta in un task proprio (taskAffinity
+            vuoto) e compare nei recenti, così chi passa a un'altra app per copiare il codice può tornare al modulo.
         -->
         <activity
             android:name=".ui.add.AddCardActivity"
             android:exported="false"
-            android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@style/Theme.Fido" />
 

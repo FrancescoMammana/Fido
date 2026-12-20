@@ -1,5 +1,6 @@
 package it.fido.app.ui.add
 
+import androidx.lifecycle.SavedStateHandle
 import it.fido.app.data.CardRepository
 import it.fido.app.data.FakeCardDao
 import it.fido.app.domain.Card
@@ -35,7 +36,11 @@ class AddCardViewModelTest {
         }
     }
 
-    private class Fixture(scope: TestScope, initial: AddCardInput = AddCardInput()) {
+    private class Fixture(
+        scope: TestScope,
+        initial: AddCardInput = AddCardInput(),
+        handle: SavedStateHandle = SavedStateHandle(),
+    ) {
         val dao = FakeCardDao()
         val repository = CardRepository(dao)
         val rendered = mutableListOf<Card>()
@@ -48,6 +53,7 @@ class AddCardViewModelTest {
                 rendered += card
                 CodeRender.Unavailable
             },
+            handle = handle,
         )
     }
 
@@ -195,5 +201,54 @@ class AddCardViewModelTest {
         assertTrue(state.saveFailed)
         assertFalse(state.saved)
         assertFalse(state.saving)
+    }
+
+    @Test
+    fun savedValuesWinOverTheIntentAfterProcessDeath() = vmTest {
+        val handle = SavedStateHandle(
+            mapOf("name" to "Salvato", "code" to "ABC-1", "format" to "CODE_39"),
+        )
+        val fixture = Fixture(this, AddCardInput(name = "Intent", code = "4006381333931", format = CodeFormat.EAN_13), handle)
+
+        val input = fixture.viewModel.state.value.input
+        assertEquals(AddCardInput(name = "Salvato", code = "ABC-1", format = CodeFormat.CODE_39), input)
+        assertEquals(CodeFormat.CODE_39, fixture.viewModel.state.value.formatChoices.last())
+    }
+
+    @Test
+    fun savedAutomaticFormatWinsOverAnIntentFormat() = vmTest {
+        val handle = SavedStateHandle(mapOf("name" to "Negozio", "code" to "4006381333931", "format" to null))
+        val fixture = Fixture(this, AddCardInput(format = CodeFormat.QR), handle)
+
+        assertNull(fixture.viewModel.state.value.input.format)
+    }
+
+    @Test
+    fun editsAreWrittenToTheHandle() = vmTest {
+        val handle = SavedStateHandle()
+        val fixture = Fixture(this, AddCardInput(), handle)
+
+        fixture.viewModel.onNameChange("Coop")
+        fixture.viewModel.onCodeChange("AB-7")
+        fixture.viewModel.onFormatChange(CodeFormat.QR)
+        advanceUntilIdle()
+
+        assertEquals("Coop", handle.get<String>("name"))
+        assertEquals("AB-7", handle.get<String>("code"))
+        assertEquals("QR", handle.get<String>("format"))
+    }
+
+    @Test
+    fun saveFinishesEvenWhenNobodyObservesAndALaterObserverSeesSaved() = vmTest {
+        val fixture = Fixture(this, validEan)
+
+        fixture.viewModel.save()
+        advanceUntilIdle()
+
+        // Nessun osservatore durante il salvataggio: il valore resta nello StateFlow.
+        assertEquals(1, fixture.dao.rows.size)
+        val seen = fixture.viewModel.state.first()
+        assertTrue(seen.saved)
+        assertFalse(seen.saving)
     }
 }

@@ -1,5 +1,6 @@
 package it.fido.app.ui.add
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import it.fido.app.data.AddResult
@@ -92,14 +93,14 @@ internal class AddCardViewModel(
     private val renderPreview: suspend (Card) -> CodeRender = { card ->
         renderCode(card, PREVIEW_MAX_WIDTH_PX, PREVIEW_MAX_HEIGHT_PX)
     },
+    /**
+     * Valori di nome, codice e formato. Il sistema li conserva se chiude il processo mentre
+     * l'utente è in un'altra app: quando sono presenti hanno la precedenza sull'intent.
+     */
+    private val handle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(
-        AddCardUiState(
-            input = initial.copy(code = AddCardForm.cleanCodeInput(initial.code)),
-            formatChoices = AddCardForm.formatChoices(initial.format),
-        ),
-    )
+    private val _state = MutableStateFlow(initialState(initial, handle))
     val state: StateFlow<AddCardUiState> = _state.asStateFlow()
 
     private val focusChannel = Channel<AddCardField>(Channel.CONFLATED)
@@ -121,11 +122,11 @@ internal class AddCardViewModel(
     }
 
     fun onNameChange(value: String) {
-        _state.update { it.copy(input = it.input.copy(name = value), saveFailed = false) }
+        edit { it.copy(input = it.input.copy(name = value), saveFailed = false) }
     }
 
     fun onCodeChange(raw: String) {
-        _state.update {
+        edit {
             it.copy(
                 input = it.input.copy(code = AddCardForm.cleanCodeInput(raw)),
                 duplicateName = null,
@@ -135,7 +136,16 @@ internal class AddCardViewModel(
     }
 
     fun onFormatChange(format: CodeFormat?) {
-        _state.update { it.copy(input = it.input.copy(format = format), duplicateName = null, saveFailed = false) }
+        edit { it.copy(input = it.input.copy(format = format), duplicateName = null, saveFailed = false) }
+    }
+
+    /** Aggiorna lo stato e copia nel [handle] nome, codice e formato. */
+    private fun edit(transform: (AddCardUiState) -> AddCardUiState) {
+        _state.update(transform)
+        val input = _state.value.input
+        handle[KEY_NAME] = input.name
+        handle[KEY_CODE] = input.code
+        handle[KEY_FORMAT] = input.format?.name
     }
 
     fun onNameFocusLost() {
@@ -191,6 +201,23 @@ internal class AddCardViewModel(
         const val PREVIEW_MAX_WIDTH_PX = 1000
         const val PREVIEW_MAX_HEIGHT_PX = 400
         const val PREVIEW_DEBOUNCE_MS = 150L
+
+        private const val KEY_NAME = "name"
+        private const val KEY_CODE = "code"
+        private const val KEY_FORMAT = "format"
+
+        /** Stato iniziale: i valori salvati prevalgono su quelli dell'intent. */
+        internal fun initialState(initial: AddCardInput, handle: SavedStateHandle): AddCardUiState {
+            val name = handle.get<String>(KEY_NAME) ?: initial.name
+            val code = AddCardForm.cleanCodeInput(handle.get<String>(KEY_CODE) ?: initial.code)
+            val format = if (handle.contains(KEY_FORMAT)) {
+                handle.get<String>(KEY_FORMAT)?.let { CodeFormat.valueOf(it) }
+            } else {
+                initial.format
+            }
+            val input = AddCardInput(name = name, code = code, format = format)
+            return AddCardUiState(input = input, formatChoices = AddCardForm.formatChoices(format))
+        }
 
         /** Anteprima solo per un codice valido: niente da disegnare altrimenti. */
         internal fun previewKeyOf(state: AddCardUiState): PreviewKey? {

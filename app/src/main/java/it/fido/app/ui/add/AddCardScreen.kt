@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -189,7 +192,7 @@ internal fun AddCardScreen(
                 text = stringResource(R.string.add_format_label),
                 style = MaterialTheme.typography.titleSmall,
             )
-            Column {
+            Column(Modifier.selectableGroup()) {
                 state.formatChoices.forEach { format ->
                     FormatRow(
                         format = format,
@@ -247,6 +250,7 @@ private fun FormatRow(format: CodeFormat?, selected: Boolean, onSelect: () -> Un
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)
+        Spacer(Modifier.width(14.dp))
         Text(text = AddCardMessages.formatLabel(format), style = MaterialTheme.typography.bodyLarge)
     }
 }
