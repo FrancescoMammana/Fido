@@ -37,6 +37,17 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Fido.Code" />
 
+        <!--
+            Aggiunta manuale: avviata dall'app o dal widget. Come la conferma, può stare in un task proprio
+            (taskAffinity vuoto) e non compare nei recenti.
+        -->
+        <activity
+            android:name=".ui.add.AddCardActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Fido" />
+
         <!-- Conferma di cancellazione: avviata dalla schermata del codice nello stesso task, o dal widget in un task proprio. -->
         <activity
             android:name=".ui.delete.DeleteCardActivity"
