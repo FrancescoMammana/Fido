@@ -54,6 +54,7 @@ class ScanProposal(private val requiredFrames: Int = REQUIRED_FRAMES) {
     private var finished = false
     private var lastText: String? = null
     private var textFrames = 0
+    private var pendingBarcode: ScanCandidate? = null
 
     /** `true` dopo la prima proposta, finché non si chiama [reset]. */
     @get:Synchronized
@@ -62,18 +63,36 @@ class ScanProposal(private val requiredFrames: Int = REQUIRED_FRAMES) {
 
     /**
      * Esamina un fotogramma. Restituisce la proposta la prima volta che è pronta, poi `null`.
+     *
+     * - Barcode valido in formato senza cifra di controllo obbligatoria ([TWO_FRAME_FORMATS]): serve lo
+     *   stesso valore e formato in due fotogrammi consecutivi.
+     * - Altri barcode validi: proposta immediata.
+     * - Un fotogramma con un barcode letto ma scartato non fa avanzare il conteggio del testo.
      */
     @Synchronized
     fun offer(frame: ScanFrame): ScanCandidate? {
         if (finished) return null
         acceptedBarcode(frame)?.let { barcode ->
-            finished = true
-            return barcode
+            if (barcode.format !in TWO_FRAME_FORMATS) {
+                finished = true
+                return barcode
+            }
+            if (barcode == pendingBarcode) {
+                finished = true
+                return barcode
+            }
+            pendingBarcode = barcode
+            resetText()
+            return null
+        }
+        pendingBarcode = null
+        if (frame.barcodes.isNotEmpty()) {
+            resetText()
+            return null
         }
         val text = printedNumber(frame)
         if (text == null) {
-            lastText = null
-            textFrames = 0
+            resetText()
             return null
         }
         if (text == lastText) {
@@ -91,6 +110,11 @@ class ScanProposal(private val requiredFrames: Int = REQUIRED_FRAMES) {
     @Synchronized
     fun reset() {
         finished = false
+        pendingBarcode = null
+        resetText()
+    }
+
+    private fun resetText() {
         lastText = null
         textFrames = 0
     }
@@ -152,8 +176,14 @@ class ScanProposal(private val requiredFrames: Int = REQUIRED_FRAMES) {
     }
 
     companion object {
-        /** Fotogrammi consecutivi con lo stesso numero stampato prima di proporlo. */
-        const val REQUIRED_FRAMES = 3
+        /**
+         * Fotogrammi consecutivi con lo stesso numero stampato prima di proporlo. Alto di proposito:
+         * un barcode ancora sfocato non deve perdere contro il numero stampato, che spesso è diverso.
+         */
+        const val REQUIRED_FRAMES = 10
+
+        /** Formati senza cifra di controllo obbligatoria: una lettura parziale darebbe un codice sbagliato ma valido. */
+        val TWO_FRAME_FORMATS: Set<CodeFormat?> = setOf(CodeFormat.ITF, CodeFormat.CODE_39, CodeFormat.CODABAR)
 
         /** Cifre minime del numero stampato. */
         const val MIN_TEXT_DIGITS = 8

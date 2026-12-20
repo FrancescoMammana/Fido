@@ -13,13 +13,15 @@ import com.google.mlkit.vision.common.InputImage
  */
 internal class ScanAnalyzer(
     private val reader: MlKitFrameReader,
-    private val proposal: ScanProposal,
-    private val onCandidate: (ScanCandidate) -> Unit,
+    private val session: ScanSession,
+    private val onOffer: (ScanOffer) -> Unit,
 ) : ImageAnalysis.Analyzer {
 
     override fun analyze(image: ImageProxy) {
         try {
-            if (proposal.isFinished) return
+            // Il token si legge prima del riconoscimento: una proposta in ritardo non passerà dopo un reset.
+            val token = session.token()
+            if (!session.canScan()) return
             val media = image.image ?: return
             val rotation = image.imageInfo.rotationDegrees
             val input = InputImage.fromMediaImage(media, rotation)
@@ -28,7 +30,7 @@ internal class ScanAnalyzer(
             val uprightWidth = if (sideways) image.height else image.width
             val uprightHeight = if (sideways) image.width else image.height
             val frame = reader.read(input, uprightWidth, uprightHeight)
-            proposal.offer(frame)?.let(onCandidate)
+            session.offer(token, frame)?.let(onOffer)
         } catch (e: Exception) {
             // Un fotogramma che non si legge si salta: la scansione continua con il successivo.
         } finally {
