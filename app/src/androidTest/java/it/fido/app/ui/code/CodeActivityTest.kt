@@ -33,6 +33,7 @@ import com.google.zxing.common.GlobalHistogramBinarizer
 import it.fido.app.FidoApplication
 import it.fido.app.TEST_POLL_MS
 import it.fido.app.TEST_TIMEOUT_MS
+import it.fido.app.FocusDiagnosticRule
 import it.fido.app.TestCards
 import it.fido.app.appRepository
 import it.fido.app.waitForNode
@@ -64,6 +65,9 @@ class CodeActivityTest {
 
     @get:Rule
     val composeRule = createEmptyComposeRule()
+
+    @get:Rule
+    val focusDiagnostic = FocusDiagnosticRule()
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val repository = appRepository()

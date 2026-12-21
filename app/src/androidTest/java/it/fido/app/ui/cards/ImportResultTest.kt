@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ActivityScenario
+import it.fido.app.FocusDiagnosticRule
 import it.fido.app.TestCards
 import it.fido.app.appRepository
 import it.fido.app.waitForNode
@@ -50,6 +51,9 @@ class ImportResultTest {
 
     @get:Rule
     val composeRule = createEmptyComposeRule()
+
+    @get:Rule
+    val focusDiagnostic = FocusDiagnosticRule()
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val cards = TestCards()
