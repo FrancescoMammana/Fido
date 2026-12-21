@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.test.core.app.ActivityScenario
+import it.fido.app.FocusDiagnosticRule
 import it.fido.app.TestCards
 import it.fido.app.appRepository
 import it.fido.app.waitForNode
@@ -56,6 +57,9 @@ class CardsListFlowTest {
 
     @get:Rule
     val composeRule = createEmptyComposeRule()
+
+    @get:Rule
+    val focusDiagnostic = FocusDiagnosticRule()
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val repository = appRepository()

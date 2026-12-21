@@ -14,6 +14,9 @@ import it.fido.app.domain.CodeFormat
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.rules.TestRule
+import org.junit.runner.Description
+import org.junit.runners.model.Statement
 
 /** Supporto condiviso dei test strumentali: attese e carte di prova. */
 
@@ -39,6 +42,35 @@ fun shellOutput(command: String): String {
     val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
     return ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.bufferedReader().readText() }
 }
+
+/**
+ * Diagnostica dei test: se il test fallisce, aggiunge al messaggio le righe di `dumpsys window`
+ * su finestra con il focus (`mCurrentFocus`) e app in primo piano (`mFocusedApp`). Così il rapporto
+ * del job dice quale finestra aveva il focus al momento del fallimento.
+ */
+class FocusDiagnosticRule : TestRule {
+    override fun apply(base: Statement, description: Description): Statement = object : Statement() {
+        override fun evaluate() {
+            try {
+                base.evaluate()
+            } catch (errore: Throwable) {
+                val messaggio = errore.message ?: errore.javaClass.simpleName
+                throw AssertionError("$messaggio\n${focusDiagnosis()}", errore)
+            }
+        }
+    }
+}
+
+/** Righe di `dumpsys window` che dicono chi ha il focus. Non lancia mai: in caso di errore lo scrive. */
+fun focusDiagnosis(): String = runCatching {
+    val righe = shellOutput("dumpsys window")
+        .lineSequence()
+        .filter { "mCurrentFocus" in it || "mFocusedApp" in it }
+        .map { it.trim() }
+        .toList()
+    if (righe.isEmpty()) "Diagnostica del focus: nessuna riga mCurrentFocus o mFocusedApp"
+    else "Diagnostica del focus:\n" + righe.joinToString("\n")
+}.getOrElse { "Diagnostica del focus non disponibile: ${it.message}" }
 
 /** Id dell'host di prova del widget: diverso da quello dell'app, che non ne usa. */
 const val TEST_WIDGET_HOST_ID = 7103
