@@ -108,6 +108,13 @@ internal fun TileColorPicker(
                 .height(96.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(if (logo != null) Color.White else Color(background))
+                .then(
+                    if (logo != null) {
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                    } else {
+                        Modifier
+                    },
+                )
                 .semantics { contentDescription = previewDescription }
                 .testTag(TAG_COLOR_PREVIEW),
             contentAlignment = Alignment.Center,

@@ -47,6 +47,7 @@ import androidx.glance.unit.ColorProvider as FixedColorProvider
 import it.fido.app.FidoApplication
 import it.fido.app.MainActivity
 import it.fido.app.R
+import it.fido.app.domain.BrandCatalog
 import it.fido.app.domain.Card
 import it.fido.app.domain.TileColors
 import it.fido.app.domain.TileLogos
@@ -209,8 +210,9 @@ private fun ColumnScope.CardGrid(cards: List<Card>) {
 private fun CardTile(card: Card) {
     val context = LocalContext.current
     val logo = TileLogos.keyOf(card)?.let(LogoResources::drawableOf)
-    val background = if (logo != null) Color.White else Color(TileColors.backgroundOf(card))
     val text = if (logo != null) Color(TileColors.DARK_TEXT) else Color(TileColors.textOf(card))
+    // Il logo è della catena: la descrizione usa il nome del negozio riconosciuto, non quello della carta.
+    val brandName = BrandCatalog.match(card.name)?.name ?: card.name
     Box(modifier = GlanceModifier.fillMaxWidth().padding(4.dp)) {
         Box(
             modifier = GlanceModifier
@@ -222,12 +224,21 @@ private fun CardTile(card: Card) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Image(
-                provider = ImageProvider(R.drawable.widget_tile),
-                contentDescription = null,
-                modifier = GlanceModifier.fillMaxWidth().height(TileHeight),
-                colorFilter = ColorFilter.tint(FixedColorProvider(background)),
-            )
+            if (logo != null) {
+                // Bianca con bordo, senza tinta: il bordo la distingue dallo sfondo bianco del widget.
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tile_logo),
+                    contentDescription = null,
+                    modifier = GlanceModifier.fillMaxWidth().height(TileHeight),
+                )
+            } else {
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tile),
+                    contentDescription = null,
+                    modifier = GlanceModifier.fillMaxWidth().height(TileHeight),
+                    colorFilter = ColorFilter.tint(FixedColorProvider(Color(TileColors.backgroundOf(card)))),
+                )
+            }
             if (logo != null) {
                 Column(
                     modifier = GlanceModifier.fillMaxSize().padding(vertical = 6.dp),
@@ -236,7 +247,7 @@ private fun CardTile(card: Card) {
                 ) {
                     Image(
                         provider = ImageProvider(logo),
-                        contentDescription = context.getString(R.string.widget_logo_description, card.name),
+                        contentDescription = context.getString(R.string.widget_logo_description, brandName),
                         contentScale = ContentScale.Fit,
                         modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 12.dp),
                     )

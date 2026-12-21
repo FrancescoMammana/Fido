@@ -191,7 +191,8 @@ class CardsWidgetTest {
     @Test
     fun chainWithLogoShowsItsLogoUntilAColorIsChosen() {
         val card = addCard("Esselunga")
-        val logo = context.getString(R.string.widget_logo_description, card.name)
+        // La descrizione del logo è quella della catena ("Esselunga"), non del nome della carta.
+        val logo = context.getString(R.string.widget_logo_description, "Esselunga")
         waitForDescription(logo)
 
         runBlocking { appRepository().setColor(card.id, TileColors.PALETTE[0]) }
