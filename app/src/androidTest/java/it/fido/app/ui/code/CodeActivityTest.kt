@@ -1,6 +1,7 @@
 package it.fido.app.ui.code
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.content.Intent
 import android.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -30,6 +31,8 @@ import com.google.zxing.NotFoundException
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.GlobalHistogramBinarizer
 import it.fido.app.FidoApplication
+import it.fido.app.TEST_POLL_MS
+import it.fido.app.TEST_TIMEOUT_MS
 import it.fido.app.TestCards
 import it.fido.app.appRepository
 import it.fido.app.waitForNode
@@ -82,9 +85,8 @@ class CodeActivityTest {
         val scenario = launchCode(card.id)
 
         waitForCode()
-        val image = composeRule.onNodeWithTag(TAG_CODE).captureToImage()
 
-        assertEquals(card.code, decode(image, BarcodeFormat.EAN_13))
+        assertEquals(card.code, readCode(BarcodeFormat.EAN_13))
         assertNumberShown(card)
         scenario.close()
     }
@@ -95,9 +97,8 @@ class CodeActivityTest {
         launchCode(card.id)
 
         waitForCode()
-        val image = composeRule.onNodeWithTag(TAG_CODE).captureToImage()
 
-        assertEquals(card.code, decode(image, BarcodeFormat.QR_CODE))
+        assertEquals(card.code, readCode(BarcodeFormat.QR_CODE))
         assertNumberShown(card)
     }
 
@@ -109,10 +110,9 @@ class CodeActivityTest {
         launchCode(card.id)
 
         waitForCode()
-        val image = composeRule.onNodeWithTag(TAG_CODE).captureToImage()
 
         // Se il codice è ruotato il bitmap è più alto che largo: si riporta in orizzontale prima di leggere.
-        assertEquals(card.code, decode(image, BarcodeFormat.CODE_128, rotatedIfTall = true))
+        assertEquals(card.code, readCode(BarcodeFormat.CODE_128, rotatedIfTall = true))
         assertNumberShown(card)
     }
 
@@ -228,15 +228,37 @@ class CodeActivityTest {
     private fun hasTitle() = androidx.compose.ui.test.hasText("Eliminare la carta?")
 
     /**
-     * Rilegge l'immagine catturata dallo schermo. Se il bitmap è più alto che largo il codice è
-     * ruotato: si trasporta la matrice in modo che le barre tornino orizzontali.
+     * Cattura e rilegge il codice mostrato. La cattura può arrivare prima che il codice sia disegnato
+     * (immagine tutta bianca): se ZXing non lo trova si cattura di nuovo, dopo una pausa, finché il
+     * tempo non scade. Solo allo scadere il test fallisce, con la diagnostica dell'ultima cattura.
+     * Il controllo non cambia: il testo letto deve essere quello della carta.
      */
-    private fun decode(image: ImageBitmap, format: BarcodeFormat, rotatedIfTall: Boolean = false): String {
-        val bitmap = image.asAndroidBitmap()
+    private fun readCode(format: BarcodeFormat, rotatedIfTall: Boolean = false): String {
+        val deadline = System.currentTimeMillis() + TEST_TIMEOUT_MS
+        var attempts = 0
+        while (true) {
+            attempts++
+            composeRule.waitForIdle()
+            val bitmap = composeRule.onNodeWithTag(TAG_CODE).captureToImage().asAndroidBitmap()
+            decodeOnce(bitmap, format, rotatedIfTall)?.let { return it }
+            if (System.currentTimeMillis() >= deadline) {
+                throw AssertionError(
+                    "Codice non leggibile da ZXing ($format) dopo $attempts catture in ${TEST_TIMEOUT_MS} ms: " +
+                        diagnostic(bitmap),
+                )
+            }
+            Thread.sleep(TEST_POLL_MS)
+        }
+    }
+
+    /**
+     * Rilegge una singola cattura. Restituisce null se ZXing non trova il codice. Se il bitmap è più
+     * alto che largo il codice è ruotato: si trasporta la matrice in modo che le barre tornino orizzontali.
+     */
+    private fun decodeOnce(bitmap: Bitmap, format: BarcodeFormat, rotatedIfTall: Boolean): String? {
         val width = bitmap.width
         val height = bitmap.height
-        val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        val pixels = pixelsOf(bitmap)
 
         val (readWidth, readHeight, readPixels) = if (rotatedIfTall && height > width) {
             val transposed = IntArray(pixels.size)
@@ -254,30 +276,42 @@ class CodeActivityTest {
             DecodeHintType.TRY_HARDER to true,
         )
         val source = RGBLuminanceSource(readWidth, readHeight, readPixels)
-        try {
-            return MultiFormatReader().apply { setHints(hints) }
+        return try {
+            MultiFormatReader().apply { setHints(hints) }
                 .decode(BinaryBitmap(GlobalHistogramBinarizer(source)))
                 .text
         } catch (e: NotFoundException) {
-            // Diagnostica per la issue 16: dimensioni della cattura, densità dello schermo e pixel né bianchi né neri.
-            val density = context.resources.displayMetrics.density
-            throw AssertionError(
-                "Codice non leggibile da ZXing ($format): cattura ${width}x$height px, " +
-                    "densità schermo $density, pixel né bianchi né neri ${intermediatePixels(pixels)} su ${pixels.size}",
-                e,
-            )
+            null
         }
     }
 
-    /** Conta i pixel che non sono né quasi bianchi né quasi neri (tutti i canali sopra 230, o tutti sotto 25). */
-    private fun intermediatePixels(pixels: IntArray): Int = pixels.count { pixel ->
-        val r = Color.red(pixel)
-        val g = Color.green(pixel)
-        val b = Color.blue(pixel)
-        val nearWhite = r >= 230 && g >= 230 && b >= 230
-        val nearBlack = r <= 25 && g <= 25 && b <= 25
-        !nearWhite && !nearBlack
+    private fun pixelsOf(bitmap: Bitmap): IntArray {
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        return pixels
     }
+
+    /**
+     * Diagnostica dell'ultima cattura: dimensioni, densità dello schermo e pixel neri, bianchi e
+     * intermedi (né quasi bianchi né quasi neri), così si vede se la cattura era vuota.
+     */
+    private fun diagnostic(bitmap: Bitmap): String {
+        val pixels = pixelsOf(bitmap)
+        val density = context.resources.displayMetrics.density
+        val black = pixels.count { isNearBlack(it) }
+        val white = pixels.count { isNearWhite(it) }
+        return "cattura ${bitmap.width}x${bitmap.height} px, densità schermo $density, " +
+            "pixel neri $black, pixel bianchi $white, pixel né bianchi né neri ${pixels.size - black - white} " +
+            "su ${pixels.size}"
+    }
+
+    /** Quasi bianco: tutti i canali sopra 230. */
+    private fun isNearWhite(pixel: Int): Boolean =
+        Color.red(pixel) >= 230 && Color.green(pixel) >= 230 && Color.blue(pixel) >= 230
+
+    /** Quasi nero: tutti i canali sotto 25. */
+    private fun isNearBlack(pixel: Int): Boolean =
+        Color.red(pixel) <= 25 && Color.green(pixel) <= 25 && Color.blue(pixel) <= 25
 
     /** EAN-13 valido con prefisso casuale; la cifra di controllo GS1 è calcolata qui. */
     private fun ean13(): String {
