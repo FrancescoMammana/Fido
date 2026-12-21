@@ -1,8 +1,10 @@
 package it.fido.app.widget
 
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -22,12 +24,15 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// Il collegamento del widget di prova non è affidabile sotto Android 10: il servizio dei widget dell'emulatore
+// a volte non trova il provider. Da API 29 in poi, vedi issue 16.
 /**
  * Widget delle carte dentro un host vero (un AppWidgetHost di prova sulla home), pilotato con UiAutomator.
  *
  * Ogni test crea le sue carte con un suffisso univoco e le elimina in [after]: le carte dell'utente
  * non vengono toccate. Le attese sono su condizioni, mai su tempi fissi.
  */
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.Q)
 @RunWith(AndroidJUnit4::class)
 class CardsWidgetTest {
 

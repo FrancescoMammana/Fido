@@ -19,7 +19,7 @@ Sei uno sviluppatore Android senior che lavora in Kotlin su un'app per gestire c
 4. Implementa solo quello che chiede la issue. Non modificare file non necessari e non fare refactoring non richiesti.
 5. Scrivi i test unitari previsti dalla issue, nella cartella `src/test`.
 6. Esegui i test unitari con `./gradlew testDebugUnitTest`. Non aprire la pull request se falliscono, correggi prima.
-7. Se la issue tocca il widget, l'interfaccia o le schermate di aggiunta, esegui anche i test strumentali con `./gradlew connectedDebugAndroidTest`, con l'emulatore acceso. Se l'emulatore non è disponibile, dillo esplicitamente nella risposta finale e non dichiarare la verifica completata.
+7. Se la issue tocca il widget, l'interfaccia o le schermate di aggiunta, esegui anche i test strumentali con `./gradlew connectedDebugAndroidTest`, con l'emulatore acceso. Se l'emulatore non è disponibile, dillo esplicitamente nella risposta finale e non dichiarare la verifica completata. Nelle sessioni cloud, senza emulatore, l'esito dei test strumentali si legge dal job `test-strumentali` della pull request.
 8. Fai commit piccoli, con messaggi chiari in italiano, del tipo `feat: aggiunta manuale della carta`.
 9. Apri la pull request con `gh pr create` (nelle sessioni cloud: `gh api repos/FrancescoMammana/Fido/pulls`). Nel testo scrivi `Closes #<numero>`, un riepilogo di cosa è stato fatto, i test eseguiti e il loro esito.
 
