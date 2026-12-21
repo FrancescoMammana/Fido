@@ -1,5 +1,7 @@
 package it.fido.app.scan
 
+import androidx.annotation.OptIn
+import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.google.mlkit.vision.common.InputImage
@@ -17,6 +19,8 @@ internal class ScanAnalyzer(
     private val onOffer: (ScanOffer) -> Unit,
 ) : ImageAnalysis.Analyzer {
 
+    // image.image è marcata sperimentale in CameraX, ma è il modo indicato da ML Kit per passare i fotogrammi.
+    @OptIn(ExperimentalGetImage::class)
     override fun analyze(image: ImageProxy) {
         try {
             // Il token si legge prima del riconoscimento: una proposta in ritardo non passerà dopo un reset.
