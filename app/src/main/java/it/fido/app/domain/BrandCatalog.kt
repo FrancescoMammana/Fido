@@ -39,15 +39,15 @@ object BrandCatalog {
         Brand("Crai", listOf("crai"), 0xFFD7141A.toInt(), logo = "crai"),
         Brand("Sigma", listOf("sigma"), 0xFFE2001A.toInt(), logo = "sigma"),
         Brand("Penny", listOf("penny", "penny market"), 0xFFCD1719.toInt(), logo = "penny"),
-        Brand("MD", listOf("md", "md discount"), 0xFFFFD200.toInt(), text = 0xFF003A8C.toInt()),
+        Brand("MD", listOf("md", "md discount"), 0xFFFFD200.toInt(), text = 0xFF003A8C.toInt(), logo = "md"),
         Brand("Famila", listOf("famila"), 0xFFE30613.toInt(), logo = "famila"),
         Brand("Bennet", listOf("bennet"), 0xFFD5001C.toInt(), logo = "bennet"),
-        Brand("Iper", listOf("iper", "iper la grande i", "la grande i"), 0xFFE30613.toInt()),
+        Brand("Iper", listOf("iper", "iper la grande i", "la grande i"), 0xFFE30613.toInt(), logo = "iper"),
         Brand("Tigros", listOf("tigros"), 0xFFE2231A.toInt()),
-        Brand("Unes", listOf("unes", "u2"), 0xFFE4002B.toInt()),
+        Brand("Unes", listOf("unes", "u2"), 0xFFE4002B.toInt(), logo = "unes"),
         Brand("Il Gigante", listOf("gigante", "il gigante"), 0xFFE30613.toInt()),
         Brand("Decò", listOf("deco", "superstore deco"), 0xFFE2001A.toInt()),
-        Brand("Todis", listOf("todis"), 0xFF009846.toInt()),
+        Brand("Todis", listOf("todis"), 0xFF009846.toInt(), logo = "todis"),
         Brand("Basko", listOf("basko"), 0xFF00599C.toInt()),
         Brand("Coal", listOf("coal"), 0xFFE30613.toInt()),
         Brand("NaturaSì", listOf("naturasi", "natura si"), 0xFF5E9732.toInt(), logo = "naturasi"),
@@ -58,8 +58,8 @@ object BrandCatalog {
         Brand("Leroy Merlin", listOf("leroy merlin", "leroy"), 0xFF78BE20.toInt(), logo = "leroy_merlin"),
         Brand("OBI", listOf("obi"), 0xFFFF7E21.toInt(), logo = "obi"),
         Brand("Brico io", listOf("brico io", "bricoio"), 0xFFE30613.toInt(), logo = "brico_io"),
-        Brand("Bricocenter", listOf("bricocenter", "brico center"), 0xFFE2001A.toInt()),
-        Brand("MediaWorld", listOf("mediaworld", "media world"), 0xFFDF0000.toInt()),
+        Brand("Bricocenter", listOf("bricocenter", "brico center"), 0xFFE2001A.toInt(), logo = "bricocenter"),
+        Brand("MediaWorld", listOf("mediaworld", "media world"), 0xFFDF0000.toInt(), logo = "mediaworld"),
         Brand("Unieuro", listOf("unieuro"), 0xFF00A04A.toInt(), logo = "unieuro"),
         Brand("Euronics", listOf("euronics"), 0xFF003B7E.toInt(), text = 0xFFFFD100.toInt(), logo = "euronics"),
         Brand("Expert", listOf("expert"), 0xFFE2001A.toInt(), logo = "expert"),
@@ -78,10 +78,10 @@ object BrandCatalog {
 
         // Abbigliamento, sport, libri, giochi, animali.
         Brand("Decathlon", listOf("decathlon"), 0xFF0073B5.toInt(), logo = "decathlon"),
-        Brand("OVS", listOf("ovs"), 0xFF1C1B1F.toInt()),
+        Brand("OVS", listOf("ovs"), 0xFF1C1B1F.toInt(), logo = "ovs"),
         Brand("Coin", listOf("coin"), 0xFF1C1B1F.toInt()),
         Brand("H&M", listOf("h m", "hm", "h&m"), 0xFFE50010.toInt(), logo = "hm"),
-        Brand("Feltrinelli", listOf("feltrinelli", "carta piu"), 0xFFE30613.toInt()),
+        Brand("Feltrinelli", listOf("feltrinelli", "carta piu"), 0xFFE30613.toInt(), logo = "feltrinelli"),
         Brand("Mondadori", listOf("mondadori"), 0xFFE84E0F.toInt(), logo = "mondadori"),
         Brand("Giunti", listOf("giunti", "giunti al punto"), 0xFF1C1B1F.toInt()),
         Brand("Toys Center", listOf("toys center"), 0xFF0067B1.toInt()),
@@ -91,7 +91,7 @@ object BrandCatalog {
         // Carburante e programmi a punti.
         Brand("Payback", listOf("payback"), 0xFF0046AA.toInt(), logo = "payback"),
         Brand("Q8", listOf("q8", "star q8"), 0xFF003C7D.toInt(), text = 0xFFFFD100.toInt(), logo = "q8"),
-        Brand("IP", listOf("ip", "ip plus", "ipplus"), 0xFF005CA9.toInt()),
+        Brand("IP", listOf("ip", "ip plus", "ipplus"), 0xFF005CA9.toInt(), logo = "ip"),
     )
 
     // Prima di `entries`, che li usa durante l'inizializzazione.
