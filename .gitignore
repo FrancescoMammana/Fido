@@ -43,3 +43,6 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# Impostazioni personali di Claude Code: restano sul computer
+.claude/settings.local.json
