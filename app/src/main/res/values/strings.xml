@@ -22,6 +22,9 @@
     <string name="cards_add_first">Aggiungi una carta</string>
     <string name="cards_open_description">Mostra il codice di %1$s</string>
     <string name="cards_delete_description">Elimina %1$s</string>
+    <string name="cards_move_up">Sposta su</string>
+    <string name="cards_move_down">Sposta giù</string>
+    <string name="cards_move_top">Sposta in cima</string>
 
     <string name="import_result_title">Esito dell\'importazione</string>
     <string name="import_close">Chiudi</string>
@@ -62,7 +65,30 @@
     <string name="add_preview_number">Il codice che verrà salvato: %1$s</string>
     <string name="chooser_title">Aggiungi una carta</string>
     <string name="chooser_camera">Con la fotocamera</string>
+    <string name="chooser_photo">Da una foto della carta</string>
     <string name="chooser_manual">Inserisci a mano</string>
+
+    <string name="photo_reading">Leggo la foto…</string>
+    <string name="photo_no_code">Nella foto non ho trovato il codice: inseriscilo a mano. Il colore della carta è già impostato.</string>
+    <string name="photo_failed">Non riesco ad aprire la foto. Scegline un\'altra.</string>
+
+    <string name="color_label">Colore della tessera</string>
+    <string name="color_preview_description">Anteprima della tessera di %1$s</string>
+    <string name="color_preview_placeholder">Nome della carta</string>
+    <string name="color_automatic">Automatico</string>
+    <string name="color_from_photo">Dalla foto</string>
+    <string name="color_palette_item">Colore %1$d</string>
+    <string name="color_take_photo">Fotografa la carta</string>
+    <string name="color_pick_photo">Scegli una foto</string>
+    <string name="color_photo_hint">Fotografa il fronte della carta: il colore della tessera sarà quello della carta. La foto non viene salvata.</string>
+    <string name="color_photo_failed">Non riesco a leggere il colore da questa foto.</string>
+    <string name="color_camera_denied">Senza il permesso della fotocamera puoi scegliere una foto dalla galleria.</string>
+    <string name="color_no_camera_app">Nessuna app fotocamera disponibile. Scegli una foto dalla galleria.</string>
+    <string name="color_title">Colore di %1$s</string>
+    <string name="color_save">Salva</string>
+    <string name="color_cancel">Annulla</string>
+    <string name="code_color">Colore</string>
+    <string name="code_color_description">Cambia il colore della carta %1$s</string>
 
     <string name="scan_close">Chiudi</string>
     <string name="scan_instructions">Inquadra il codice a barre sul retro della carta. Se c\'è, leggo anche il numero stampato.</string>
@@ -83,11 +109,10 @@
 
     <string name="widget_label">Carte Fido</string>
     <string name="widget_description">Le tue carte fedeltà. Tocca una carta per mostrarne il codice alla cassa.</string>
-    <string name="widget_title">Carte</string>
-    <string name="widget_add">Aggiungi</string>
+    <string name="widget_title">Carte fedeltà</string>
     <string name="widget_add_description">Aggiungi una carta</string>
     <string name="widget_empty_title">Nessuna carta</string>
-    <string name="widget_empty_message">Tocca Aggiungi per inserire la prima carta.</string>
+    <string name="widget_empty_message">Tocca + per inserire la prima carta.</string>
     <string name="widget_failed_message">Impossibile leggere le carte.</string>
     <string name="widget_open_app">Apri Fido</string>
 </resources>

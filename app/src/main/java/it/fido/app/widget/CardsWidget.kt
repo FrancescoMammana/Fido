@@ -18,7 +18,8 @@ import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.GridCells
+import androidx.glance.appwidget.lazy.LazyVerticalGrid
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import kotlinx.coroutines.flow.first
@@ -35,25 +36,25 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
-import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider as FixedColorProvider
 import it.fido.app.FidoApplication
 import it.fido.app.MainActivity
 import it.fido.app.R
-import it.fido.app.domain.AvatarPalette
 import it.fido.app.domain.Card
+import it.fido.app.domain.TileColors
 import it.fido.app.ui.add.AddChooserActivity
 import it.fido.app.ui.code.CodeActivity
-import it.fido.app.ui.delete.DeleteCardActivity
 
 /**
- * Widget delle carte sulla schermata home. Elenco scorrevole: un tocco su una riga mostra il codice
- * subito, il cestino chiede la cancellazione, «Aggiungi» apre la scelta di aggiunta.
+ * Widget delle carte sulla schermata home. Griglia scorrevole di tessere colorate, due per riga,
+ * nell'ordine scelto dall'utente: un tocco su una tessera mostra il codice subito, «+» apre la scelta
+ * di aggiunta. La cancellazione si fa dalla schermata del codice.
  *
  * Legge `repository.cards` in composizione, quindi si aggiorna anche senza la notifica di
  * `FidoApplication`. Ogni azione ha un intent con indirizzo distinto per carta.
@@ -77,7 +78,9 @@ class CardsWidget : GlanceAppWidget() {
 private val TextPrimary = ColorProvider(day = Color(0xFF1C1B1F), night = Color(0xFFE6E1E5))
 private val TextSecondary = ColorProvider(day = Color(0xFF49454F), night = Color(0xFFCAC4D0))
 private val PillText = ColorProvider(day = Color.White, night = Color(0xFF1D1B20))
-private val TrashTint = ColorProvider(day = Color(0xFF49454F), night = Color(0xFFCAC4D0))
+
+/** Altezza di una tessera: proporzione simile a una carta, con due tessere per riga. */
+private val TileHeight = 84.dp
 
 @Composable
 private fun WidgetBody(state: WidgetState) {
@@ -86,22 +89,17 @@ private fun WidgetBody(state: WidgetState) {
         modifier = GlanceModifier
             .fillMaxSize()
             .background(ImageProvider(R.drawable.widget_panel_bg))
-            .padding(12.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = context.getString(R.string.widget_title),
-                modifier = GlanceModifier.defaultWeight(),
+                modifier = GlanceModifier.defaultWeight().padding(start = 6.dp),
                 style = TextStyle(color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
-            ActionPill(
-                label = context.getString(R.string.widget_add),
-                description = context.getString(R.string.widget_add_description),
-                action = launch(AddChooserActivity.intent(context)),
-            )
+            AddButton(action = launch(AddChooserActivity.intent(context)))
         }
-        Spacer(GlanceModifier.height(8.dp))
         when (state) {
             WidgetState.Empty -> Message(
                 title = context.getString(R.string.widget_empty_title),
@@ -123,8 +121,28 @@ private fun WidgetBody(state: WidgetState) {
                     action = launch(Intent(context, MainActivity::class.java)),
                 )
             }
-            is WidgetState.Ready -> CardList(state.cards)
+            is WidgetState.Ready -> CardGrid(state.cards)
         }
+    }
+}
+
+/** Pulsante «+» da 48 dp, con la descrizione per chi usa un lettore dello schermo. */
+@Composable
+private fun AddButton(action: Action) {
+    val context = LocalContext.current
+    Box(
+        modifier = GlanceModifier
+            .size(48.dp)
+            .clickable(action)
+            .semantics { contentDescription = context.getString(R.string.widget_add_description) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_add),
+            contentDescription = null,
+            modifier = GlanceModifier.size(24.dp),
+            colorFilter = ColorFilter.tint(TextPrimary),
+        )
     }
 }
 
@@ -167,81 +185,56 @@ private fun ColumnScope.Message(title: String, message: String) {
 }
 
 @Composable
-private fun ColumnScope.CardList(cards: List<Card>) {
-    LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+private fun ColumnScope.CardGrid(cards: List<Card>) {
+    LazyVerticalGrid(
+        gridCells = GridCells.Fixed(2),
+        modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+    ) {
         items(cards, { it.id }) { card ->
-            CardRow(card)
+            CardTile(card)
         }
     }
 }
 
 /**
- * Riga di una carta: iniziale colorata, nome su una sola linea e cestino. Il tocco sulla riga
- * apre il codice; il cestino apre la conferma. Il padding sta nel contenitore esterno, così lo
- * sfondo arrotondato della riga non si allarga nello spazio tra una riga e l'altra.
+ * Tessera di una carta: colore della carta (salvato, dal catalogo o automatico) e nome al centro.
+ * Il tocco apre il codice. Il margine sta nel contenitore esterno, così la tessera colorata non
+ * si allarga nello spazio tra una tessera e l'altra.
  */
 @Composable
-private fun CardRow(card: Card) {
+private fun CardTile(card: Card) {
     val context = LocalContext.current
-    Column(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Row(
+    val background = Color(TileColors.backgroundOf(card))
+    val text = Color(TileColors.textOf(card))
+    Box(modifier = GlanceModifier.fillMaxWidth().padding(4.dp)) {
+        Box(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .background(ImageProvider(R.drawable.widget_row_bg))
+                .height(TileHeight)
                 .clickable(launch(CodeActivity.intent(context, card.id)))
                 .semantics {
                     contentDescription = context.getString(R.string.cards_open_description, card.name)
                 },
-            verticalAlignment = Alignment.CenterVertically,
+            contentAlignment = Alignment.Center,
         ) {
-            Spacer(GlanceModifier.width(12.dp))
-            CardAvatar(card.name)
-            Spacer(GlanceModifier.width(12.dp))
+            Image(
+                provider = ImageProvider(R.drawable.widget_tile),
+                contentDescription = null,
+                modifier = GlanceModifier.fillMaxWidth().height(TileHeight),
+                colorFilter = ColorFilter.tint(FixedColorProvider(background)),
+            )
             Text(
                 text = card.name,
-                modifier = GlanceModifier.defaultWeight(),
-                style = TextStyle(color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium),
-                maxLines = 1,
+                modifier = GlanceModifier.padding(horizontal = 10.dp),
+                style = TextStyle(
+                    color = FixedColorProvider(text),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                ),
+                maxLines = 2,
             )
-            Box(
-                modifier = GlanceModifier
-                    .size(48.dp)
-                    .clickable(launch(DeleteCardActivity.intent(context, card.id)))
-                    .semantics {
-                        contentDescription = context.getString(R.string.cards_delete_description, card.name)
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    provider = ImageProvider(R.drawable.ic_delete),
-                    contentDescription = null,
-                    modifier = GlanceModifier.size(24.dp),
-                    colorFilter = ColorFilter.tint(TrashTint),
-                )
-            }
-            Spacer(GlanceModifier.width(4.dp))
         }
-    }
-}
-
-/** Cerchio con l'iniziale. Colore e iniziale vengono da [AvatarPalette], come nell'elenco. */
-@Composable
-private fun CardAvatar(name: String) {
-    Box(
-        modifier = GlanceModifier.size(40.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            provider = ImageProvider(R.drawable.widget_circle),
-            contentDescription = null,
-            modifier = GlanceModifier.size(40.dp),
-            colorFilter = ColorFilter.tint(androidx.glance.unit.ColorProvider(Color(AvatarPalette.colorFor(name)))),
-        )
-        Text(
-            text = AvatarPalette.initialOf(name),
-            style = TextStyle(color = ColorProvider(day = Color.White, night = Color.White), fontSize = 16.sp, fontWeight = FontWeight.Bold),
-        )
     }
 }
 

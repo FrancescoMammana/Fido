@@ -1,6 +1,7 @@
 package it.fido.app.widget
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -16,7 +17,6 @@ import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -68,28 +68,24 @@ class CardsWidgetTest {
         val card = addCard("Cancellata")
         waitForText(card.name)
 
-        clickTrash(card.name)
-        waitForText(string(R.string.delete_title))
-        clickText(string(R.string.delete_confirm))
+        // La cancellazione si fa dalla schermata del codice (vedi CodeActivityTest): qui conta l'aggiornamento.
+        runBlocking { appRepository().delete(card.id) }
 
         waitForGone(card.name)
-        assertNull(runBlocking { appRepository().get(card.id) })
     }
 
-    // --- cestino: chiede conferma, annullando la carta resta ---
+    // --- ordine: il widget segue l'ordine scelto dall'utente ---
 
     @Test
-    fun cancelledDeleteKeepsTheCard() {
-        val card = addCard("Annullata")
-        waitForText(card.name)
+    fun widgetFollowsTheOrderChosenByTheUser() {
+        val first = addCard("Prima")
+        val second = addCard("Seconda")
+        waitForText(second.name)
+        check(top(first.name) <= top(second.name)) { "Le carte nuove vanno in fondo" }
 
-        clickTrash(card.name)
-        waitForText(string(R.string.delete_title))
-        clickText(string(R.string.delete_cancel))
+        runBlocking { appRepository().move(second.id, 0) }
 
-        waitForGone(string(R.string.delete_title))
-        waitForText(card.name)
-        assertNotNull(runBlocking { appRepository().get(card.id) })
+        waitUntil("Il widget non segue il nuovo ordine") { top(second.name) < top(first.name) }
     }
 
     // --- tocco: apre subito la carta giusta ---
@@ -106,13 +102,14 @@ class CardsWidgetTest {
         assertNull(device.findObject(By.text(first.code)))
     }
 
-    // --- aggiunta: la scelta con le due possibilità ---
+    // --- aggiunta: la scelta con i modi di aggiungere ---
 
     @Test
-    fun addButtonShowsBothWaysToAddCard() {
-        clickText(string(R.string.widget_add))
+    fun addButtonShowsAllWaysToAddCard() {
+        clickAdd()
 
         waitForText(string(R.string.chooser_manual))
+        waitForText(string(R.string.chooser_photo))
         waitForText(string(R.string.chooser_camera))
         val camera = checkNotNull(device.findObject(By.clickable(true).hasDescendant(By.text(string(R.string.chooser_camera))))) {
             "Voce della fotocamera non trovata"
@@ -122,7 +119,7 @@ class CardsWidgetTest {
 
     @Test
     fun manualChoiceOpensTheAddForm() {
-        clickText(string(R.string.widget_add))
+        clickAdd()
         clickText(string(R.string.chooser_manual))
 
         waitForText(string(R.string.add_title))
@@ -170,19 +167,16 @@ class CardsWidgetTest {
         assertNull(device.findObject(By.text(first.code)))
     }
 
-    // --- nome lungo: il cestino resta visibile e toccabile ---
+    // --- nome lungo: la tessera resta toccabile e apre la sua carta ---
 
     @Test
-    fun longNameKeepsTheTrashVisibleAndTappable() {
+    fun longNameTileOpensItsCard() {
         val longName = "Supermercati del Centro Commerciale Lombardia Nord $tag"
         val card = cards.add(name = longName, code = cards.newPrefix("WID") + "01")
 
-        clickTrash(card.name)
-        waitForText(string(R.string.delete_title))
-        clickText(string(R.string.delete_cancel))
+        clickTile(card.name)
 
-        waitForGone(string(R.string.delete_title))
-        assertNotNull(runBlocking { appRepository().get(card.id) })
+        waitForText(card.code)
     }
 
     // --- helper ---
@@ -216,15 +210,39 @@ class CardsWidgetTest {
         device.findObject(By.text(text)).click()
     }
 
-    /** Tocca il cestino della riga [cardName], riconosciuto dalla sua descrizione. */
-    private fun clickTrash(cardName: String) {
-        val description = context.getString(R.string.cards_delete_description, cardName)
-        check(device.wait(Until.hasObject(By.desc(description)), TEST_TIMEOUT_MS) == true) { "Cestino non trovato: $cardName" }
+    /** Tocca la tessera della carta [cardName], riconosciuta dalla sua descrizione. */
+    private fun clickTile(cardName: String) {
+        val description = context.getString(R.string.cards_open_description, cardName)
+        check(device.wait(Until.hasObject(By.desc(description)), TEST_TIMEOUT_MS) == true) { "Tessera non trovata: $cardName" }
         device.findObject(By.desc(description)).click()
+    }
+
+    /** Tocca «+», riconosciuto dalla sua descrizione. */
+    private fun clickAdd() {
+        val description = string(R.string.widget_add_description)
+        check(device.wait(Until.hasObject(By.desc(description)), TEST_TIMEOUT_MS) == true) { "Pulsante + non trovato" }
+        device.findObject(By.desc(description)).click()
+    }
+
+    /** Attende che [condition] sia vera, controllandola di continuo fino al limite di tempo. */
+    private fun waitUntil(message: String, condition: () -> Boolean) {
+        val deadline = SystemClock.uptimeMillis() + TEST_TIMEOUT_MS
+        while (!condition()) {
+            check(SystemClock.uptimeMillis() < deadline) { message }
+            device.waitForIdle()
+            SystemClock.sleep(POLL_MS)
+        }
+    }
+
+    /** Bordo superiore della tessera di [cardName] sullo schermo. */
+    private fun top(cardName: String): Int {
+        waitForText(cardName)
+        return device.findObject(By.text(cardName)).visibleBounds.top
     }
 
     private companion object {
         const val HUNDRED = 100
         const val MAX_FLINGS = 60
+        const val POLL_MS = 100L
     }
 }

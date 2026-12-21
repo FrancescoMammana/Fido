@@ -9,6 +9,8 @@
 | Persistenza | Room | Indice univoco sul codice (niente duplicati anche in caso di scritture concorrenti) e `Flow` osservabile. |
 | Generazione codici | ZXing `core` | ML Kit legge soltanto. ZXing è puro JVM, quindi testabile senza emulatore. |
 | Lettura codici e testo | ML Kit con modelli inclusi nell'APK | Legge codice e numero stampato, tutto in locale. |
+| Colore delle tessere | Catalogo dei marchi incluso nell'app, colore principale calcolato in Kotlin puro dai pixel della foto | Nessuna richiesta in rete; la scelta del colore si prova senza emulatore. |
+| Ordine delle carte | Colonna `position` (database versione 2, migrazione dalla 1 che conserva l'ordine alfabetico di prima) | Il widget e l'elenco leggono lo stesso ordine. |
 | Privacy | Permesso `INTERNET` e componenti di telemetria rimossi dal manifest, backup disattivato | I dati non possono lasciare il dispositivo. |
 | Dipendenze | Contenitore manuale in `FidoApplication` | L'app è piccola, un framework di DI sarebbe eccessivo. |
 
@@ -38,3 +40,4 @@ Le issue si svolgono in ordine, una alla volta.
 | 6 | Aggiunta manuale | stato del modulo | carta valida, codice non valido, duplicato |
 | 7 | Widget | nessuno | aggiornamento, apertura del codice, cancellazione, aggiunta |
 | 8 | Aggiunta con fotocamera | scelta della proposta da codice e testo | riconoscimento da immagine, conferma e salvataggio |
+| 9 | Widget a tessere, ordine e colori | catalogo, colore dalla foto, contrasto, riordino, colore nel modulo | migrazione 1→2, ordine nel widget, riordino nell'elenco, colore di una carta salvata |

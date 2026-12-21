@@ -48,6 +48,22 @@ class FidoApplication : Application() {
         }
     }
 
+    /**
+     * Salva il nuovo ordine delle carte nell'ambito dell'applicazione: si salva anche se l'Activity si
+     * chiude. Un errore non fa chiudere l'app: l'elenco torna all'ordine salvato.
+     */
+    fun saveOrder(orderedIds: List<Long>) {
+        applicationScope.launch {
+            try {
+                repository.reorder(orderedIds)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Salvataggio dell'ordine non riuscito: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
     private companion object {
         const val TAG = "FidoApplication"
     }

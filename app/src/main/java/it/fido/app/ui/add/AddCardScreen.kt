@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fido.app.R
+import it.fido.app.ui.color.TileColorPicker
 import it.fido.app.domain.CodeFormat
 import it.fido.app.ui.code.CodeRender
 import it.fido.app.ui.theme.FidoTheme
@@ -201,6 +202,15 @@ internal fun AddCardScreen(
                     )
                 }
             }
+
+            TileColorPicker(
+                name = state.input.name,
+                selected = state.input.color,
+                photoColor = state.photoColor,
+                onSelect = viewModel::onColorChange,
+                onPhotoColor = viewModel::onPhotoColor,
+                modifier = Modifier.padding(top = 4.dp),
+            )
 
             if (previewKey != null && previewRender is CodeRender.Ready) {
                 Box(

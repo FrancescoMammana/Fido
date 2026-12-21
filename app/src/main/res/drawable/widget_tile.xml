@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Tessera del widget: bianca, colorata con un filtro (tint) al colore della carta. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#FFFFFFFF" />
-    <corners android:radius="16dp" />
+    <corners android:radius="14dp" />
 </shape>

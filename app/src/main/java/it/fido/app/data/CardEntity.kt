@@ -1,5 +1,6 @@
 package it.fido.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -10,6 +11,9 @@ import it.fido.app.domain.CodeRules
 /**
  * Riga della tabella `cards`. Il codice è già normalizzato; l'indice univoco
  * sul codice garantisce che non esistano due carte con lo stesso numero.
+ *
+ * [position] è l'ordine scelto dall'utente (crescente; a parità vale l'id). [color] è il colore
+ * della tessera in ARGB, `null` per il colore automatico.
  */
 @Entity(
     tableName = "cards",
@@ -20,6 +24,8 @@ data class CardEntity(
     val name: String,
     val code: String,
     val format: String,
+    @ColumnInfo(defaultValue = "0") val position: Int = 0,
+    val color: Int? = null,
 )
 
 internal fun CardEntity.toDomain(): Card =
@@ -28,4 +34,5 @@ internal fun CardEntity.toDomain(): Card =
         name = name,
         code = code,
         format = CodeFormat.entries.firstOrNull { it.name == format } ?: CodeRules.detectLinear(code),
+        color = color,
     )

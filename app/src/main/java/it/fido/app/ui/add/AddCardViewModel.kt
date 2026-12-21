@@ -50,6 +50,8 @@ internal data class AddCardUiState(
     val saved: Boolean = false,
     val saveFailed: Boolean = false,
     val preview: PreviewResult? = null,
+    /** Colore letto da una foto della carta, proposto tra le scelte. */
+    val photoColor: Int? = null,
 )
 
 /** Testi degli errori da mostrare accanto ai campi, `null` se non vanno mostrati. */
@@ -139,13 +141,26 @@ internal class AddCardViewModel(
         edit { it.copy(input = it.input.copy(format = format), duplicateName = null, saveFailed = false) }
     }
 
-    /** Aggiorna lo stato e copia nel [handle] nome, codice e formato. */
+    /** Colore della tessera scelto; `null` torna all'automatico. */
+    fun onColorChange(color: Int?) {
+        edit { it.copy(input = it.input.copy(color = color)) }
+    }
+
+    /** Colore letto da una foto: diventa una scelta e viene scelto. */
+    fun onPhotoColor(color: Int) {
+        edit { it.copy(input = it.input.copy(color = color), photoColor = color) }
+    }
+
+    /** Aggiorna lo stato e copia nel [handle] nome, codice, formato e colori. */
     private fun edit(transform: (AddCardUiState) -> AddCardUiState) {
         _state.update(transform)
-        val input = _state.value.input
+        val state = _state.value
+        val input = state.input
         handle[KEY_NAME] = input.name
         handle[KEY_CODE] = input.code
         handle[KEY_FORMAT] = input.format?.name
+        handle[KEY_COLOR] = input.color
+        handle[KEY_PHOTO_COLOR] = state.photoColor
     }
 
     fun onNameFocusLost() {
@@ -174,7 +189,7 @@ internal class AddCardViewModel(
         val input = current.input
         saveScope.launch {
             val outcome: AddResult? = try {
-                repository.add(input.name, input.code, input.format)
+                repository.add(input.name, input.code, input.format, input.color)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -205,6 +220,8 @@ internal class AddCardViewModel(
         private const val KEY_NAME = "name"
         private const val KEY_CODE = "code"
         private const val KEY_FORMAT = "format"
+        private const val KEY_COLOR = "color"
+        private const val KEY_PHOTO_COLOR = "photo_color"
 
         /** Stato iniziale: i valori salvati prevalgono su quelli dell'intent. */
         internal fun initialState(initial: AddCardInput, handle: SavedStateHandle): AddCardUiState {
@@ -215,10 +232,13 @@ internal class AddCardViewModel(
             } else {
                 initial.format
             }
-            val input = AddCardInput(name = name, code = code, format = format)
+            // Il colore arrivato con l'intent viene da una foto: è anche la scelta «Dalla foto».
+            val color = if (handle.contains(KEY_COLOR)) handle.get<Int>(KEY_COLOR) else initial.color
+            val photoColor = if (handle.contains(KEY_PHOTO_COLOR)) handle.get<Int>(KEY_PHOTO_COLOR) else initial.color
+            val input = AddCardInput(name = name, code = code, format = format, color = color)
             // Il formato letto dalla fotocamera resta tra le scelte anche se l'utente ne aveva scelto un altro.
             val choices = (AddCardForm.formatChoices(initial.format) + AddCardForm.formatChoices(format)).distinct()
-            return AddCardUiState(input = input, formatChoices = choices)
+            return AddCardUiState(input = input, formatChoices = choices, photoColor = photoColor)
         }
 
         /** Anteprima solo per un codice valido: niente da disegnare altrimenti. */

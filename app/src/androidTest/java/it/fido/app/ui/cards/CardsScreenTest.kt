@@ -1,6 +1,12 @@
 package it.fido.app.ui.cards
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -117,6 +123,56 @@ class CardsScreenTest {
         check(opened == esselunga) { "Apertura riferita alla carta sbagliata: $opened" }
     }
 
+    // --- ordine: azioni di spostamento e trascinamento ---
+
+    private val bravo = Card(id = 2, name = "Bravo", code = "BRAVO-2", format = CodeFormat.CODE_128)
+    private val charlie = Card(id = 3, name = "Charlie", code = "CHARLIE-3", format = CodeFormat.CODE_128)
+
+    @Test
+    fun moveActionsReportTheNewOrder() {
+        val reorders = mutableListOf<List<Long>>()
+        composeRule.setContent {
+            FidoTheme { screen(cards = listOf(esselunga, bravo, charlie), onReorder = { reorders += it }) }
+        }
+
+        composeRule.onAllNodesWithTag(TAG_CARD_ROW)[2].performCustomAccessibilityActionWithLabel("Sposta in cima")
+        composeRule.waitForIdle()
+
+        check(reorders.firstOrNull() == listOf(3L, 1L, 2L)) { "Ordine riportato: $reorders" }
+    }
+
+    @Test
+    fun firstRowCannotMoveUpAndLastCannotMoveDown() {
+        composeRule.setContent {
+            FidoTheme { screen(cards = listOf(esselunga, bravo)) }
+        }
+
+        val rows = composeRule.onAllNodesWithTag(TAG_CARD_ROW)
+        val firstActions = rows[0].fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label }
+        val lastActions = rows[1].fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label }
+        check(firstActions == listOf("Sposta giù")) { "Azioni della prima riga: $firstActions" }
+        check("Sposta giù" !in lastActions && "Sposta su" in lastActions) { "Azioni dell'ultima riga: $lastActions" }
+    }
+
+    @Test
+    fun draggingTheHandleDownReportsTheNewOrder() {
+        val reorders = mutableListOf<List<Long>>()
+        composeRule.setContent {
+            FidoTheme { screen(cards = listOf(esselunga, bravo, charlie), onReorder = { reorders += it }) }
+        }
+
+        // Trascina la prima maniglia di due righe e mezzo verso il basso: Esselunga finisce in fondo.
+        val rowHeight = composeRule.onAllNodesWithTag(TAG_CARD_ROW)[0].fetchSemanticsNode().size.height.toFloat()
+        composeRule.onAllNodesWithTag(TAG_CARD_DRAG)[0].performTouchInput {
+            down(center)
+            repeat(DRAG_STEPS) { moveBy(Offset(0f, rowHeight * 2.5f / DRAG_STEPS)) }
+            up()
+        }
+        composeRule.waitForIdle()
+
+        check(reorders.lastOrNull() == listOf(2L, 3L, 1L)) { "Ordine riportato: $reorders" }
+    }
+
     @Composable
     private fun screen(
         cards: List<Card>?,
@@ -124,6 +180,7 @@ class CardsScreenTest {
         onAdd: () -> Unit = {},
         onOpen: (Card) -> Unit = {},
         onDelete: (Card) -> Unit = {},
+        onReorder: (List<Long>) -> Unit = {},
     ) = CardsScreen(
         cards = cards,
         importState = importState,
@@ -132,5 +189,10 @@ class CardsScreenTest {
         onOpen = onOpen,
         onDelete = onDelete,
         onDismissResult = {},
+        onReorder = onReorder,
     )
+
+    private companion object {
+        const val DRAG_STEPS = 20
+    }
 }

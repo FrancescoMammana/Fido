@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.fido.app.FidoApplication
 import it.fido.app.domain.CardLinks
 import it.fido.app.domain.Card
+import it.fido.app.ui.color.CardColorActivity
 import it.fido.app.ui.delete.DeleteCardActivity
 
 /**
@@ -59,6 +60,7 @@ class CodeActivity : ComponentActivity() {
                     card = card,
                     onClose = ::finish,
                     onDelete = { startActivity(DeleteCardActivity.intent(this, card.id)) },
+                    onColor = { startActivity(CardColorActivity.intent(this, card.id)) },
                 )
             }
         }

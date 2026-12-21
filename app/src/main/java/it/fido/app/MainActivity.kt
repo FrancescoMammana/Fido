@@ -23,7 +23,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Aggiorna il widget all'apertura: dopo un errore di lettura ritenta anche così.
         (application as FidoApplication).refreshWidget()
-        val repository = (application as FidoApplication).repository
+        val app = application as FidoApplication
+        val repository = app.repository
         setContent {
             FidoTheme {
                 // null finché il primo caricamento non è finito.
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
                     onOpen = { startActivity(CodeActivity.intent(this, it.id)) },
                     onDelete = { startActivity(DeleteCardActivity.intent(this, it.id)) },
                     onDismissResult = importViewModel::dismissResult,
+                    onReorder = { ids -> app.saveOrder(ids) },
                 )
             }
         }

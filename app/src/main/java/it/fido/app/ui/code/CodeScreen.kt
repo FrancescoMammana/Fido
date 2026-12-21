@@ -3,8 +3,10 @@ package it.fido.app.ui.code
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,9 +68,10 @@ internal fun renderCode(card: Card, maxWidthPx: Int, maxHeightPx: Int): CodeRend
     return CodeRender.Ready(bitmap.asImageBitmap())
 }
 
-/** Tag di test: immagine del codice, pulsante Elimina. */
+/** Tag di test: immagine del codice, pulsanti Colore ed Elimina. */
 internal const val TAG_CODE = "codice"
 internal const val TAG_DELETE = "elimina_carta"
+internal const val TAG_COLOR = "colore_carta"
 
 /** Chiave di una richiesta di rendering: cambiando una delle sue parti il bitmap viene rigenerato. */
 private data class RenderRequest(
@@ -79,11 +82,12 @@ private data class RenderRequest(
     val heightPx: Int,
 )
 
-/** Schermata a schermo pieno: sfondo bianco, nome, codice e numero leggibile, pulsante Elimina. */
+/** Schermata a schermo pieno: sfondo bianco, nome, codice e numero leggibile, pulsanti Colore ed Elimina. */
 @Composable
-internal fun CodeScreen(card: Card, onClose: () -> Unit, onDelete: () -> Unit) {
+internal fun CodeScreen(card: Card, onClose: () -> Unit, onDelete: () -> Unit, onColor: () -> Unit = {}) {
     val numberDescription = stringResource(R.string.code_number_description, card.name, card.code)
     val deleteDescription = stringResource(R.string.code_delete_description, card.name)
+    val colorDescription = stringResource(R.string.code_color_description, card.name)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -120,14 +124,25 @@ internal fun CodeScreen(card: Card, onClose: () -> Unit, onDelete: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(8.dp))
-        TextButton(
-            onClick = onDelete,
-            modifier = Modifier
-                .testTag(TAG_DELETE)
-                .semantics { contentDescription = deleteDescription },
-            colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
-        ) {
-            Text(stringResource(R.string.code_delete))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(
+                onClick = onColor,
+                modifier = Modifier
+                    .testTag(TAG_COLOR)
+                    .semantics { contentDescription = colorDescription },
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
+            ) {
+                Text(stringResource(R.string.code_color))
+            }
+            TextButton(
+                onClick = onDelete,
+                modifier = Modifier
+                    .testTag(TAG_DELETE)
+                    .semantics { contentDescription = deleteDescription },
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
+            ) {
+                Text(stringResource(R.string.code_delete))
+            }
         }
     }
 }

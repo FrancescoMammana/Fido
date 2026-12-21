@@ -21,7 +21,7 @@ class CardRepository(
     private val inTransaction: suspend (block: suspend () -> Unit) -> Unit = { block -> block() },
 ) {
 
-    /** Tutte le carte, ordinate per nome senza distinguere maiuscole, poi per id. */
+    /** Tutte le carte, nell'ordine scelto dall'utente. Le carte nuove vanno in fondo. */
     val cards: Flow<List<Card>> = dao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
     suspend fun get(id: Long): Card? = dao.getById(id)?.toDomain()
@@ -30,9 +30,12 @@ class CardRepository(
      * Aggiunge una carta. Con [format] nullo il formato è rilevato con
      * [CodeRules.detectLinear]. La deduplicazione è sul codice normalizzato,
      * indipendentemente dal formato; l'indice univoco è la garanzia finale.
+     * [color] è il colore della tessera in ARGB, `null` per quello automatico.
      */
-    suspend fun add(name: String, code: String, format: CodeFormat?): AddResult {
-        val result = addOne(name, code, format)
+    suspend fun add(name: String, code: String, format: CodeFormat?, color: Int? = null): AddResult {
+        var result: AddResult = AddResult.InvalidName
+        // Nella stessa transazione la posizione letta non può essere presa da un'altra carta.
+        inTransaction { result = addOne(name, code, format, color) }
         if (result is AddResult.Added) notifyChanged()
         return result
     }
@@ -65,6 +68,51 @@ class CardRepository(
         return results
     }
 
+    /**
+     * Mette le carte nell'ordine di [orderedIds]. Gli id che non esistono più vengono ignorati; le carte
+     * che mancano dall'elenco (per esempio aggiunte nel frattempo) restano dopo, nel loro ordine.
+     * Restituisce `true` se l'ordine è cambiato.
+     */
+    suspend fun reorder(orderedIds: List<Long>): Boolean {
+        var changed = false
+        inTransaction {
+            val current = dao.orderedIds()
+            val existing = current.toSet()
+            val requested = orderedIds.distinct().filter { it in existing }
+            val wanted = requested + current.filterNot { it in requested.toSet() }
+            if (wanted != current) {
+                wanted.forEachIndexed { index, id -> dao.updatePosition(id, index) }
+                changed = true
+            }
+        }
+        if (changed) notifyChanged()
+        return changed
+    }
+
+    /**
+     * Sposta la carta [id] alla posizione [toIndex] (contata da 0, limitata all'elenco).
+     * Restituisce `true` se l'ordine è cambiato.
+     */
+    suspend fun move(id: Long, toIndex: Int): Boolean {
+        val current = dao.orderedIds()
+        if (id !in current) return false
+        val wanted = current.toMutableList().apply {
+            remove(id)
+            add(toIndex.coerceIn(0, size), id)
+        }
+        return reorder(wanted)
+    }
+
+    /**
+     * Cambia il colore della tessera; `null` torna al colore automatico.
+     * Restituisce `true` se la carta esiste.
+     */
+    suspend fun setColor(id: Long, color: Int?): Boolean {
+        val updated = dao.updateColor(id, color) > 0
+        if (updated) notifyChanged()
+        return updated
+    }
+
     /** Restituisce `true` se la carta è stata cancellata, `false` se non esisteva. */
     suspend fun delete(id: Long): Boolean {
         val deleted = dao.deleteById(id) > 0
@@ -75,7 +123,7 @@ class CardRepository(
     /**
      * Logica di inserimento di una singola carta, senza notifiche. La usano [add] e [addAll].
      */
-    private suspend fun addOne(name: String, code: String, format: CodeFormat?): AddResult {
+    private suspend fun addOne(name: String, code: String, format: CodeFormat?, color: Int? = null): AddResult {
         val cleanName = name.trim()
         if (cleanName.isEmpty()) return AddResult.InvalidName
 
@@ -83,11 +131,17 @@ class CardRepository(
         val resolved = format ?: CodeRules.detectLinear(normalized)
         CodeRules.validate(normalized, resolved)?.let { return AddResult.InvalidCode(it) }
 
-        val entity = CardEntity(name = cleanName, code = normalized, format = resolved.name)
         repeat(MAX_ADD_ATTEMPTS) {
+            val entity = CardEntity(
+                name = cleanName,
+                code = normalized,
+                format = resolved.name,
+                position = dao.nextPosition(),
+                color = color,
+            )
             val id = dao.insert(entity)
             if (id != IGNORED_INSERT) {
-                return AddResult.Added(Card(id = id, name = cleanName, code = normalized, format = resolved))
+                return AddResult.Added(Card(id = id, name = cleanName, code = normalized, format = resolved, color = color))
             }
             // Codice già presente: si rilegge la carta esistente. Se nel frattempo è stata
             // cancellata, si ritenta l'inserimento.

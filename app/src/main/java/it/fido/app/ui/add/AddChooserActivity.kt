@@ -24,10 +24,11 @@ import it.fido.app.ui.scan.ScanActivity
 import it.fido.app.ui.theme.FidoTheme
 
 /**
- * Scelta del modo di aggiunta: con la fotocamera oppure a mano. Ha l'aspetto di una finestra di
+ * Scelta del modo di aggiunta: con la fotocamera, da una foto della carta oppure a mano. Ha l'aspetto di una finestra di
  * dialogo sopra la schermata da cui è stata aperta, come la conferma di cancellazione.
  *
- * «Con la fotocamera» apre [ScanActivity]; «Inserisci a mano» apre [AddCardActivity]. In entrambi i casi
+ * «Con la fotocamera» apre [ScanActivity]; «Da una foto della carta» apre [PhotoAddActivity];
+ * «Inserisci a mano» apre [AddCardActivity]. In tutti i casi
  * questa finestra si chiude subito dopo l'avvio della schermata scelta.
  */
 class AddChooserActivity : ComponentActivity() {
@@ -52,6 +53,19 @@ class AddChooserActivity : ComponentActivity() {
                                     .testTag(TAG_CAMERA),
                             ) {
                                 Text(stringResource(R.string.chooser_camera))
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    startActivity(PhotoAddActivity.intent(this@AddChooserActivity))
+                                    finish()
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 56.dp)
+                                    .testTag(TAG_PHOTO),
+                            ) {
+                                Text(stringResource(R.string.chooser_photo))
                             }
                             Spacer(Modifier.height(12.dp))
                             Button(
@@ -81,6 +95,7 @@ class AddChooserActivity : ComponentActivity() {
 
     companion object {
         const val TAG_CAMERA = "scelta_fotocamera"
+        const val TAG_PHOTO = "scelta_foto"
         const val TAG_MANUAL = "scelta_a_mano"
 
         /** Intent della scelta. Dal widget va aggiunto `FLAG_ACTIVITY_NEW_TASK`. */

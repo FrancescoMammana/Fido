@@ -59,16 +59,18 @@ class AddCardActivity : ComponentActivity() {
     companion object {
         private const val EXTRA_CODE = "code"
         private const val EXTRA_FORMAT = "format"
+        private const val EXTRA_COLOR = "color"
 
         /**
          * Intent per il modulo. [code] e [format] sono facoltativi: servono quando il codice arriva
          * già letto (per esempio dalla fotocamera). Un formato fuori dalle quattro scelte viene
-         * mostrato e conservato.
+         * mostrato e conservato. [color] è il colore letto da una foto della carta.
          */
-        fun intent(context: Context, code: String? = null, format: CodeFormat? = null): Intent =
+        fun intent(context: Context, code: String? = null, format: CodeFormat? = null, color: Int? = null): Intent =
             Intent(context, AddCardActivity::class.java).apply {
                 code?.let { putExtra(EXTRA_CODE, it) }
                 format?.let { putExtra(EXTRA_FORMAT, it.name) }
+                color?.let { putExtra(EXTRA_COLOR, it) }
             }
 
         /** Valori iniziali dall'intent. Un formato sconosciuto viene ignorato: resta l'automatico. */
@@ -77,6 +79,7 @@ class AddCardActivity : ComponentActivity() {
             format = intent?.getStringExtra(EXTRA_FORMAT)?.let { name ->
                 CodeFormat.entries.firstOrNull { it.name == name }
             },
+            color = intent?.takeIf { it.hasExtra(EXTRA_COLOR) }?.getIntExtra(EXTRA_COLOR, 0),
         )
     }
 }

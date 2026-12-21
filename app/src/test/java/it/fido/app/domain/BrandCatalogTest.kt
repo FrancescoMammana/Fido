@@ -1,0 +1,74 @@
+package it.fido.app.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BrandCatalogTest {
+
+    private fun brandOf(name: String): String? = BrandCatalog.match(name)?.name
+
+    @Test
+    fun matchesIgnoringCaseAccentsAndPunctuation() {
+        assertEquals("Esselunga", brandOf("ESSELUNGA"))
+        assertEquals("Esselunga", brandOf("Carta Fidaty - Esselunga"))
+        assertEquals("Tigotà", brandOf("tigotà"))
+        assertEquals("Tigotà", brandOf("TIGOTA"))
+        assertEquals("Acqua & Sapone", brandOf("Acqua e Sapone"))
+        assertEquals("H&M", brandOf("H&M Member"))
+        assertEquals("IKEA", brandOf("Ikea Family"))
+    }
+
+    @Test
+    fun matchesOnlyWholeWords() {
+        // «pam» dentro un'altra parola non è Pam; «coop» dentro «cooperativa» non è Coop.
+        assertNull(brandOf("Spam"))
+        assertNull(brandOf("Cooperativa agricola"))
+        assertNull(brandOf("Palestra"))
+    }
+
+    @Test
+    fun longestNameWins() {
+        assertEquals("Brico io", brandOf("Brico io Milano"))
+        assertEquals("Pam", brandOf("Pam Panorama"))
+    }
+
+    @Test
+    fun emptyOrBlankNameMatchesNothing() {
+        assertNull(brandOf(""))
+        assertNull(brandOf("   "))
+        assertNull(brandOf("--"))
+    }
+
+    @Test
+    fun catalogHasAtLeastFiftyBrandsWithUniqueNames() {
+        assertTrue(BrandCatalog.BRANDS.size >= 50)
+        assertEquals(BrandCatalog.BRANDS.size, BrandCatalog.BRANDS.map { it.name }.toSet().size)
+    }
+
+    @Test
+    fun everyAliasPointsToOneBrandOnly() {
+        val owners = BrandCatalog.BRANDS
+            .flatMap { brand -> brand.aliases.map { BrandCatalog.normalize(it) to brand.name } }
+            .groupBy({ it.first }, { it.second })
+        val shared = owners.filterValues { it.toSet().size > 1 }
+        assertTrue("Nomi usati da più negozi: $shared", shared.isEmpty())
+    }
+
+    @Test
+    fun everyBrandReadsWellWithItsText() {
+        for (brand in BrandCatalog.BRANDS) {
+            val text = brand.text ?: TileColors.textOn(brand.color)
+            val ratio = TileColors.contrast(brand.color, text)
+            assertTrue("Contrasto insufficiente per ${brand.name}: $ratio", ratio >= 4.5)
+        }
+    }
+
+    @Test
+    fun everyBrandMatchesItsOwnName() {
+        for (brand in BrandCatalog.BRANDS) {
+            assertEquals(brand.name, brandOf(brand.name))
+        }
+    }
+}
