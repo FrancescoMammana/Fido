@@ -1,11 +1,14 @@
 package it.fido.app.ui.cards
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -32,6 +36,9 @@ import androidx.compose.ui.unit.dp
 import it.fido.app.R
 import it.fido.app.domain.Card
 import it.fido.app.domain.TileColors
+import it.fido.app.domain.TileLogos
+import it.fido.app.ui.LogoResources
+import it.fido.app.ui.logoTag
 
 /**
  * Riga dell'elenco. Il tocco sulla riga apre il codice; il cestino chiede la cancellazione; la
@@ -98,24 +105,53 @@ internal fun CardRow(
     }
 }
 
-/** Piccola tessera con l'iniziale, nel colore della carta: lo stesso del widget. */
+/**
+ * Piccola tessera nel colore della carta, come il widget: con un logo, bianca con il logo al posto
+ * dell'iniziale (bordo sottile per staccarla dallo sfondo).
+ */
 @Composable
 internal fun CardTileThumbnail(card: Card) {
-    Box(
-        modifier = Modifier
-            .size(width = 52.dp, height = 34.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color(TileColors.backgroundOf(card)))
-            // Il nome è già letto dalla riga: l'iniziale non va letta due volte.
-            .clearAndSetSemantics { },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = TileColors.initialOf(card.name),
-            color = Color(TileColors.textOf(card)),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-        )
+    val shape = RoundedCornerShape(6.dp)
+    val logoKey = TileLogos.keyOf(card)
+    val logo = logoKey?.let(LogoResources::drawableOf)
+    if (logo != null) {
+        Box(
+            modifier = Modifier
+                .size(width = 52.dp, height = 34.dp)
+                .clip(shape)
+                .background(Color.White)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                // Il nome è già letto dalla riga: il logo non va letto due volte.
+                .clearAndSetSemantics { },
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(logo),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(4.dp)
+                    .testTag(logoTag(logoKey)),
+            )
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .size(width = 52.dp, height = 34.dp)
+                .clip(shape)
+                .background(Color(TileColors.backgroundOf(card)))
+                // Il nome è già letto dalla riga: l'iniziale non va letta due volte.
+                .clearAndSetSemantics { },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = TileColors.initialOf(card.name),
+                color = Color(TileColors.textOf(card)),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }
 

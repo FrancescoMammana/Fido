@@ -5,18 +5,20 @@ import java.text.Normalizer
 /**
  * Negozio conosciuto: nome mostrato, nomi con cui l'utente lo può scrivere e colore della tessera.
  * [text] forza il colore del testo quando quello automatico ([TileColors.textOn]) non è il colore
- * del marchio.
+ * del marchio. [logo] è la chiave del logo incluso nell'app (vedi `ui/LogoResources`), se ce n'è uno
+ * con licenza libera (`docs/LOGHI.md`).
  */
 data class Brand(
     val name: String,
     val aliases: List<String>,
     val color: Int,
     val text: Int? = null,
+    val logo: String? = null,
 )
 
 /**
  * Colori delle carte fedeltà più diffuse in Italia, inclusi nell'app: nessuna richiesta in rete.
- * Solo nomi e colori, nessun logo. I colori sono un'approssimazione del colore principale del marchio.
+ * Nomi, colori e, per le catene con licenza libera, il logo. I colori sono un'approssimazione del colore principale del marchio.
  *
  * Il nome della carta corrisponde a un negozio se ne contiene uno dei nomi come parole intere,
  * senza badare a maiuscole, accenti e punteggiatura: «Carta Fidaty Esselunga» → Esselunga.
@@ -26,20 +28,20 @@ object BrandCatalog {
 
     val BRANDS: List<Brand> = listOf(
         // Supermercati e ipermercati.
-        Brand("Esselunga", listOf("esselunga", "fidaty"), 0xFF1B4C9A.toInt()),
-        Brand("Coop", listOf("coop", "ipercoop", "socio coop", "unicoop", "novacoop"), 0xFFE2001A.toInt()),
+        Brand("Esselunga", listOf("esselunga", "fidaty"), 0xFF1B4C9A.toInt(), logo = "esselunga"),
+        Brand("Coop", listOf("coop", "ipercoop", "socio coop", "unicoop", "novacoop"), 0xFFE2001A.toInt(), logo = "coop"),
         Brand("Conad", listOf("conad", "carta insieme", "spazio conad"), 0xFFE30613.toInt()),
         Brand("Carrefour", listOf("carrefour"), 0xFF004E9F.toInt()),
-        Brand("Lidl", listOf("lidl", "lidl plus"), 0xFF0050AA.toInt(), text = 0xFFFFF000.toInt()),
-        Brand("Eurospin", listOf("eurospin"), 0xFF0A3A7E.toInt()),
+        Brand("Lidl", listOf("lidl", "lidl plus"), 0xFF0050AA.toInt(), text = 0xFFFFF000.toInt(), logo = "lidl"),
+        Brand("Eurospin", listOf("eurospin"), 0xFF0A3A7E.toInt(), logo = "eurospin"),
         Brand("Pam", listOf("pam", "pam panorama", "panorama", "pam local"), 0xFFD2232A.toInt()),
-        Brand("Despar", listOf("despar", "eurospar", "interspar", "spar"), 0xFF00843D.toInt()),
-        Brand("Crai", listOf("crai"), 0xFFD7141A.toInt()),
-        Brand("Sigma", listOf("sigma"), 0xFFE2001A.toInt()),
-        Brand("Penny", listOf("penny", "penny market"), 0xFFCD1719.toInt()),
+        Brand("Despar", listOf("despar", "eurospar", "interspar", "spar"), 0xFF00843D.toInt(), logo = "despar"),
+        Brand("Crai", listOf("crai"), 0xFFD7141A.toInt(), logo = "crai"),
+        Brand("Sigma", listOf("sigma"), 0xFFE2001A.toInt(), logo = "sigma"),
+        Brand("Penny", listOf("penny", "penny market"), 0xFFCD1719.toInt(), logo = "penny"),
         Brand("MD", listOf("md", "md discount"), 0xFFFFD200.toInt(), text = 0xFF003A8C.toInt()),
-        Brand("Famila", listOf("famila"), 0xFFE30613.toInt()),
-        Brand("Bennet", listOf("bennet"), 0xFFD5001C.toInt()),
+        Brand("Famila", listOf("famila"), 0xFFE30613.toInt(), logo = "famila"),
+        Brand("Bennet", listOf("bennet"), 0xFFD5001C.toInt(), logo = "bennet"),
         Brand("Iper", listOf("iper", "iper la grande i", "la grande i"), 0xFFE30613.toInt()),
         Brand("Tigros", listOf("tigros"), 0xFFE2231A.toInt()),
         Brand("Unes", listOf("unes", "u2"), 0xFFE4002B.toInt()),
@@ -48,47 +50,47 @@ object BrandCatalog {
         Brand("Todis", listOf("todis"), 0xFF009846.toInt()),
         Brand("Basko", listOf("basko"), 0xFF00599C.toInt()),
         Brand("Coal", listOf("coal"), 0xFFE30613.toInt()),
-        Brand("NaturaSì", listOf("naturasi", "natura si"), 0xFF5E9732.toInt()),
+        Brand("NaturaSì", listOf("naturasi", "natura si"), 0xFF5E9732.toInt(), logo = "naturasi"),
         Brand("Alì", listOf("ali", "alisupermercati", "ali supermercati", "aliper"), 0xFFE30613.toInt()),
 
         // Casa, bricolage, elettronica.
-        Brand("IKEA", listOf("ikea", "ikea family"), 0xFF0058A3.toInt(), text = 0xFFFFDB00.toInt()),
-        Brand("Leroy Merlin", listOf("leroy merlin", "leroy"), 0xFF78BE20.toInt()),
-        Brand("OBI", listOf("obi"), 0xFFFF7E21.toInt()),
-        Brand("Brico io", listOf("brico io", "bricoio"), 0xFFE30613.toInt()),
+        Brand("IKEA", listOf("ikea", "ikea family"), 0xFF0058A3.toInt(), text = 0xFFFFDB00.toInt(), logo = "ikea"),
+        Brand("Leroy Merlin", listOf("leroy merlin", "leroy"), 0xFF78BE20.toInt(), logo = "leroy_merlin"),
+        Brand("OBI", listOf("obi"), 0xFFFF7E21.toInt(), logo = "obi"),
+        Brand("Brico io", listOf("brico io", "bricoio"), 0xFFE30613.toInt(), logo = "brico_io"),
         Brand("Bricocenter", listOf("bricocenter", "brico center"), 0xFFE2001A.toInt()),
         Brand("MediaWorld", listOf("mediaworld", "media world"), 0xFFDF0000.toInt()),
-        Brand("Unieuro", listOf("unieuro"), 0xFF00A04A.toInt()),
-        Brand("Euronics", listOf("euronics"), 0xFF003B7E.toInt(), text = 0xFFFFD100.toInt()),
-        Brand("Expert", listOf("expert"), 0xFFE2001A.toInt()),
+        Brand("Unieuro", listOf("unieuro"), 0xFF00A04A.toInt(), logo = "unieuro"),
+        Brand("Euronics", listOf("euronics"), 0xFF003B7E.toInt(), text = 0xFFFFD100.toInt(), logo = "euronics"),
+        Brand("Expert", listOf("expert"), 0xFFE2001A.toInt(), logo = "expert"),
         Brand("Kasanova", listOf("kasanova"), 0xFF1C1B1F.toInt()),
-        Brand("Maisons du Monde", listOf("maisons du monde"), 0xFF1C1B1F.toInt()),
+        Brand("Maisons du Monde", listOf("maisons du monde"), 0xFF1C1B1F.toInt(), logo = "maisons_du_monde"),
 
         // Persona, bellezza, farmacia.
-        Brand("Douglas", listOf("douglas"), 0xFF9BDCD2.toInt()),
-        Brand("Sephora", listOf("sephora"), 0xFF000000.toInt()),
-        Brand("KIKO", listOf("kiko", "kiko milano"), 0xFF1C1B1F.toInt()),
-        Brand("Acqua & Sapone", listOf("acqua e sapone", "acqua sapone", "acqua & sapone"), 0xFF00539F.toInt()),
+        Brand("Douglas", listOf("douglas"), 0xFF9BDCD2.toInt(), logo = "douglas"),
+        Brand("Sephora", listOf("sephora"), 0xFF000000.toInt(), logo = "sephora"),
+        Brand("KIKO", listOf("kiko", "kiko milano"), 0xFF1C1B1F.toInt(), logo = "kiko"),
+        Brand("Acqua & Sapone", listOf("acqua e sapone", "acqua sapone", "acqua & sapone"), 0xFF00539F.toInt(), logo = "acqua_sapone"),
         Brand("Tigotà", listOf("tigota"), 0xFFE30613.toInt()),
         Brand("Caddy's", listOf("caddy s", "caddys"), 0xFF2E3192.toInt()),
         Brand("Limoni", listOf("limoni"), 0xFF009A44.toInt()),
         Brand("Pinalli", listOf("pinalli"), 0xFF1C1B1F.toInt()),
 
         // Abbigliamento, sport, libri, giochi, animali.
-        Brand("Decathlon", listOf("decathlon"), 0xFF0073B5.toInt()),
+        Brand("Decathlon", listOf("decathlon"), 0xFF0073B5.toInt(), logo = "decathlon"),
         Brand("OVS", listOf("ovs"), 0xFF1C1B1F.toInt()),
         Brand("Coin", listOf("coin"), 0xFF1C1B1F.toInt()),
-        Brand("H&M", listOf("h m", "hm", "h&m"), 0xFFE50010.toInt()),
+        Brand("H&M", listOf("h m", "hm", "h&m"), 0xFFE50010.toInt(), logo = "hm"),
         Brand("Feltrinelli", listOf("feltrinelli", "carta piu"), 0xFFE30613.toInt()),
-        Brand("Mondadori", listOf("mondadori"), 0xFFE84E0F.toInt()),
+        Brand("Mondadori", listOf("mondadori"), 0xFFE84E0F.toInt(), logo = "mondadori"),
         Brand("Giunti", listOf("giunti", "giunti al punto"), 0xFF1C1B1F.toInt()),
         Brand("Toys Center", listOf("toys center"), 0xFF0067B1.toInt()),
         Brand("Arcaplanet", listOf("arcaplanet"), 0xFF007A3D.toInt()),
         Brand("Isola dei Tesori", listOf("isola dei tesori"), 0xFF0071BC.toInt()),
 
         // Carburante e programmi a punti.
-        Brand("Payback", listOf("payback"), 0xFF0046AA.toInt()),
-        Brand("Q8", listOf("q8", "star q8"), 0xFF003C7D.toInt(), text = 0xFFFFD100.toInt()),
+        Brand("Payback", listOf("payback"), 0xFF0046AA.toInt(), logo = "payback"),
+        Brand("Q8", listOf("q8", "star q8"), 0xFF003C7D.toInt(), text = 0xFFFFD100.toInt(), logo = "q8"),
         Brand("IP", listOf("ip", "ip plus", "ipplus"), 0xFF005CA9.toInt()),
     )
 

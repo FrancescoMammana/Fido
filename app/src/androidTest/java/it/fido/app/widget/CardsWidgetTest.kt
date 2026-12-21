@@ -16,6 +16,7 @@ import it.fido.app.TEST_TIMEOUT_MS
 import it.fido.app.TestCards
 import it.fido.app.appRepository
 import it.fido.app.domain.Card
+import it.fido.app.domain.TileColors
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -185,6 +186,20 @@ class CardsWidgetTest {
         waitForText(card.code)
     }
 
+    // --- logo: con colore automatico la catena con logo lo mostra; con un colore scelto no ---
+
+    @Test
+    fun chainWithLogoShowsItsLogoUntilAColorIsChosen() {
+        val card = addCard("Esselunga")
+        // La descrizione del logo è quella della catena ("Esselunga"), non del nome della carta.
+        val logo = context.getString(R.string.widget_logo_description, "Esselunga")
+        waitForDescription(logo)
+
+        runBlocking { appRepository().setColor(card.id, TileColors.PALETTE[0]) }
+
+        waitForGoneDescription(logo)
+    }
+
     // --- helper ---
 
     private fun addCard(label: String): Card =
@@ -205,6 +220,14 @@ class CardsWidgetTest {
 
     private fun waitForText(text: String) {
         check(device.wait(Until.hasObject(By.text(text)), TEST_TIMEOUT_MS) == true) { "Testo non comparso: $text" }
+    }
+
+    private fun waitForDescription(description: String) {
+        check(device.wait(Until.hasObject(By.desc(description)), TEST_TIMEOUT_MS) == true) { "Descrizione non comparsa: $description" }
+    }
+
+    private fun waitForGoneDescription(description: String) {
+        check(device.wait(Until.gone(By.desc(description)), TEST_TIMEOUT_MS) == true) { "Descrizione ancora presente: $description" }
     }
 
     private fun waitForGone(text: String) {

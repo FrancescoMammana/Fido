@@ -9,12 +9,14 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,9 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -53,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import it.fido.app.R
 import it.fido.app.domain.TileColors
+import it.fido.app.domain.TileLogos
+import it.fido.app.ui.LogoResources
 import it.fido.app.scan.PhotoReading
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -94,26 +100,61 @@ internal fun TileColorPicker(
 
         // Anteprima: come la tessera del widget.
         val previewDescription = stringResource(R.string.color_preview_description, name.ifBlank { "?" })
+        val logoKey = TileLogos.keyOf(name, selected)
+        val logo = logoKey?.let(LogoResources::drawableOf)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(96.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color(background))
+                .background(if (logo != null) Color.White else Color(background))
+                .then(
+                    if (logo != null) {
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                    } else {
+                        Modifier
+                    },
+                )
                 .semantics { contentDescription = previewDescription }
                 .testTag(TAG_COLOR_PREVIEW),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = name.ifBlank { stringResource(R.string.color_preview_placeholder) },
-                color = Color(text),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+            if (logo != null) {
+                // Con colore automatico e logo: come il widget, logo sopra e nome sotto.
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Image(
+                        painter = painterResource(logo),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp),
+                    )
+                    Text(
+                        text = name,
+                        color = Color(TileColors.DARK_TEXT),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            } else {
+                Text(
+                    text = name.ifBlank { stringResource(R.string.color_preview_placeholder) },
+                    color = Color(text),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
         }
 
         Row(
