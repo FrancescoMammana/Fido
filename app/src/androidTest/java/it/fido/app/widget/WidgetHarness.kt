@@ -146,10 +146,12 @@ class WidgetHarness {
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider)
         started.onActivity { activity -> activity.startActivityForResult(intent, BIND_REQUEST_CODE) }
 
-        val alwaysUse = device.wait(Until.findObject(By.res(SETTINGS_PACKAGE, ID_ALWAYS_USE)), TEST_TIMEOUT_MS)
+        // La finestra è in primo piano da com.android.settings, ma gli id della casella e del pulsante
+        // appartengono al pacchetto 'android' (provato nella issue 16, API 26).
+        val alwaysUse = device.wait(Until.findObject(By.res(ANDROID_PACKAGE, ID_ALWAYS_USE)), TEST_TIMEOUT_MS)
             ?: throw AssertionError(
                 "La finestra di sistema per il collegamento del widget non è comparsa " +
-                    "(manca la casella '$ID_ALWAYS_USE' in $SETTINGS_PACKAGE). ${foregroundDiagnostic()}",
+                    "(manca la casella '$ID_ALWAYS_USE' in $ANDROID_PACKAGE). ${foregroundDiagnostic()}",
             )
         if (!alwaysUse.isChecked) alwaysUse.click()
 
@@ -159,7 +161,7 @@ class WidgetHarness {
                     foregroundDiagnostic(),
             )
         confirm.click()
-        check(device.wait(Until.gone(By.res(SETTINGS_PACKAGE, ID_ALWAYS_USE)), TEST_TIMEOUT_MS)) {
+        check(device.wait(Until.gone(By.res(ANDROID_PACKAGE, ID_ALWAYS_USE)), TEST_TIMEOUT_MS)) {
             "La finestra di collegamento del widget non si è chiusa dopo la conferma. ${foregroundDiagnostic()}"
         }
     }
@@ -188,7 +190,6 @@ class WidgetHarness {
     private companion object {
         const val BIND_APPWIDGET = "android.permission.BIND_APPWIDGET"
         const val BIND_REQUEST_CODE = 0x1601
-        const val SETTINGS_PACKAGE = "com.android.settings"
         const val ANDROID_PACKAGE = "android"
         const val ID_ALWAYS_USE = "alwaysUse"
         const val ID_BUTTON1 = "button1"
