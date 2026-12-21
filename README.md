@@ -7,7 +7,7 @@ App Android per le carte fedeltà. Il widget sulla schermata home mostra tutte l
 - **Widget:** griglia scorrevole di tessere colorate, due per riga, nell'ordine scelto da te. Un tocco su una tessera mostra il codice; "+" aggiunge una carta. Per eliminare una carta: tocco sulla tessera, poi "Elimina" e conferma. Tema chiaro e scuro.
 - **Ordine delle carte:** nell'app trascini la maniglia ≡ di una carta per spostarla; il widget segue lo stesso ordine. Le carte nuove vanno in fondo.
 - **Colore delle tessere:** automatico per circa 55 catene diffuse in Italia (colori inclusi nell'app, nessuna richiesta in rete), altrimenti da una tavolozza. Puoi sceglierlo tu o prenderlo da una foto della carta, anche dopo, dal pulsante "Colore" della schermata del codice.
-- **Loghi:** per 28 catene la tessera con colore automatico mostra il logo, su fondo bianco. Sono inclusi solo loghi di pubblico dominio o CC0 da Wikimedia Commons, elencati in [docs/LOGHI.md](docs/LOGHI.md).
+- **Loghi:** per 37 catene la tessera con colore automatico mostra il logo, su fondo bianco. Sono inclusi solo loghi di pubblico dominio o CC0 da Wikimedia Commons, elencati in [docs/LOGHI.md](docs/LOGHI.md).
 - **Aggiunta con la fotocamera:** legge il codice a barre, il QR o il numero stampato, poi chiede conferma. Nessuna immagine viene salvata.
 - **Aggiunta da una foto della carta:** scegli una foto dalla galleria; l'app legge il codice e prende il colore della carta. La foto non viene copiata né salvata.
 - **Aggiunta a mano:** controlla il codice e ne mostra l'anteprima.

@@ -13,6 +13,18 @@ class TileLogosTest {
     }
 
     @Test
+    fun newChainsShowTheirLogoWithAutomaticColor() {
+        assertEquals("mediaworld", TileLogos.keyOf("MediaWorld", null))
+        assertEquals("ip", TileLogos.keyOf("IP Plus", null))
+    }
+
+    @Test
+    fun iperLaGrandeIIsIperNotIp() {
+        // «Iper La grande i» è Iper, non IP: il nome più lungo vince.
+        assertEquals("iper", TileLogos.keyOf("Iper La grande i", null))
+    }
+
+    @Test
     fun savedColorHidesTheLogo() {
         assertNull(TileLogos.keyOf("Esselunga", 0xFF123456.toInt()))
     }
