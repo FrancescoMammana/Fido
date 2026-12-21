@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Context
+import android.os.Build
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -21,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import it.fido.app.TEST_POLL_MS
 import it.fido.app.TEST_TIMEOUT_MS
+import it.fido.app.shellCommand
 import it.fido.app.ui.add.AddCardActivity
 import it.fido.app.waitForNode
 import it.fido.app.waitUntilClosed
@@ -49,7 +51,12 @@ class ScanActivityTest {
     @Before
     fun grantCamera() {
         // Concesso direttamente, senza finestra di sistema e senza revocare nulla.
-        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
+        // Da API 28 con UiAutomation; prima con `pm grant` dalla shell.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
+        } else {
+            shellCommand("pm grant ${context.packageName} ${Manifest.permission.CAMERA}")
+        }
     }
 
     @After

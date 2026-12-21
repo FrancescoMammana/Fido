@@ -4,12 +4,14 @@ import android.app.Activity
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.os.Build
 import android.view.Gravity
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import it.fido.app.TEST_WIDGET_HOST_ID
+import it.fido.app.shellCommand
 
 /**
  * Colloca il widget delle carte in un host vero: un [AppWidgetHost] con una [android.appwidget.AppWidgetHostView]
@@ -75,10 +77,13 @@ class WidgetHarness {
     }
 
     private fun allocateAndBind(): Int {
+        // Da API 29 la shell si adotta per il collegamento; prima il permesso si concede con `appwidget grantbind`.
         val automation = instrumentation.uiAutomation
-        automation.adoptShellPermissionIdentity(BIND_APPWIDGET)
+        val adopted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        if (adopted) automation.adoptShellPermissionIdentity(BIND_APPWIDGET)
         try {
             val id = host.allocateAppWidgetId()
+            if (!adopted) shellCommand("appwidget grantbind --package ${context.packageName} --user current")
             val provider = ComponentName(context, CardsWidgetReceiver::class.java)
             if (!appWidgetManager.bindAppWidgetIdIfAllowed(id, provider)) {
                 host.deleteAppWidgetId(id)
@@ -86,7 +91,7 @@ class WidgetHarness {
             }
             return id
         } finally {
-            automation.dropShellPermissionIdentity()
+            if (adopted) automation.dropShellPermissionIdentity()
         }
     }
 

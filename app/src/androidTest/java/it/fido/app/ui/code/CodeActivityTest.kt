@@ -2,6 +2,7 @@ package it.fido.app.ui.code
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,6 +26,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.MultiFormatReader
+import com.google.zxing.NotFoundException
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.GlobalHistogramBinarizer
 import it.fido.app.FidoApplication
@@ -252,9 +254,29 @@ class CodeActivityTest {
             DecodeHintType.TRY_HARDER to true,
         )
         val source = RGBLuminanceSource(readWidth, readHeight, readPixels)
-        return MultiFormatReader().apply { setHints(hints) }
-            .decode(BinaryBitmap(GlobalHistogramBinarizer(source)))
-            .text
+        try {
+            return MultiFormatReader().apply { setHints(hints) }
+                .decode(BinaryBitmap(GlobalHistogramBinarizer(source)))
+                .text
+        } catch (e: NotFoundException) {
+            // Diagnostica per la issue 16: dimensioni della cattura, densità dello schermo e pixel né bianchi né neri.
+            val density = context.resources.displayMetrics.density
+            throw AssertionError(
+                "Codice non leggibile da ZXing ($format): cattura ${width}x$height px, " +
+                    "densità schermo $density, pixel né bianchi né neri ${intermediatePixels(pixels)} su ${pixels.size}",
+                e,
+            )
+        }
+    }
+
+    /** Conta i pixel che non sono né quasi bianchi né quasi neri (tutti i canali sopra 230, o tutti sotto 25). */
+    private fun intermediatePixels(pixels: IntArray): Int = pixels.count { pixel ->
+        val r = Color.red(pixel)
+        val g = Color.green(pixel)
+        val b = Color.blue(pixel)
+        val nearWhite = r >= 230 && g >= 230 && b >= 230
+        val nearBlack = r <= 25 && g <= 25 && b <= 25
+        !nearWhite && !nearBlack
     }
 
     /** EAN-13 valido con prefisso casuale; la cifra di controllo GS1 è calcolata qui. */
