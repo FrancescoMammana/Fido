@@ -129,6 +129,59 @@ jobs:
           disable-animations: true
           script: bash ./gradlew connectedDebugAndroidTest
 
+      # Legge i rapporti JUnit: un'annotazione per ogni test fallito e il dettaglio nel log.
+      - name: Test falliti
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import os
+          import xml.etree.ElementTree as ET
+
+          def escapa(testo):
+              # Caratteri che i comandi ::error non accettano così come sono.
+              return testo.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+
+          def escapa_titolo(testo):
+              return escapa(testo).replace(':', '%3A').replace(',', '%2C')
+
+          base = 'app/build/outputs/androidTest-results/connected'
+          file_xml = sorted(glob.glob(os.path.join(base, '**', '*.xml'), recursive=True))
+          if not file_xml:
+              print(f'Nessun file XML dei test trovato in {base}')
+              raise SystemExit(0)
+
+          totali = 0
+          falliti = 0
+          for percorso in file_xml:
+              try:
+                  radice = ET.parse(percorso).getroot()
+              except ET.ParseError as errore:
+                  print(f'File XML non leggibile: {percorso}: {errore}')
+                  continue
+              for caso in radice.iter('testcase'):
+                  totali += 1
+                  esito = caso.find('failure')
+                  if esito is None:
+                      esito = caso.find('error')
+                  if esito is None:
+                      continue
+                  falliti += 1
+                  classe = caso.get('classname', '?')
+                  nome = caso.get('name', '?')
+                  messaggio = (esito.get('message') or '').strip()
+                  righe = (esito.text or '').strip().splitlines()
+                  prima_riga = (messaggio or (righe[0] if righe else 'senza messaggio')).splitlines()[0]
+                  print(f'::error title={escapa_titolo(classe + "." + nome)}::{escapa(prima_riga)}')
+                  print(f'Test fallito: {classe}.{nome}')
+                  print(f'Messaggio: {messaggio or prima_riga}')
+                  for riga in righe[:15]:
+                      print(f'  {riga}')
+                  print('')
+
+          print(f'Test eseguiti: {totali}, falliti: {falliti}')
+          PY
+
       - name: Rapporti dei test
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
