@@ -49,3 +49,4 @@ Le issue si svolgono in ordine, una alla volta. Le scrive Opus, le sviluppa il s
 | 21 | Test del codice stabili: cattura ripetuta | nessuno nuovo | rilettura di EAN-13, QR e Code 128 stabile su API 26 e 36 |
 | 23 | Focus della finestra perso su API 36: finestre ANR delle app di sistema dell'emulatore | nessuno nuovo | elenco, importazione e codice stabili su API 36 (tre esecuzioni verdi) |
 | 25 | Loghi delle catene nelle tessere | chiavi dei loghi e risorse, scelta tra logo e colore | logo nel widget (da API 29) e nella miniatura dell'elenco |
+| 30 | Loghi di altre nove catene | 37 chiavi con risorsa, logo di MediaWorld e IP | nessuno nuovo |
