@@ -111,6 +111,7 @@
     <string name="widget_description">Le tue carte fedeltà. Tocca una carta per mostrarne il codice alla cassa.</string>
     <string name="widget_title">Carte fedeltà</string>
     <string name="widget_add_description">Aggiungi una carta</string>
+    <string name="widget_logo_description">Logo %1$s</string>
     <string name="widget_empty_title">Nessuna carta</string>
     <string name="widget_empty_message">Tocca + per inserire la prima carta.</string>
     <string name="widget_failed_message">Impossibile leggere le carte.</string>
