@@ -20,8 +20,8 @@ import kotlinx.coroutines.runBlocking
 const val TEST_TIMEOUT_MS = 15_000L
 const val TEST_POLL_MS = 100L
 
-/** Parole che nell'uscita di un comando di shell indicano un errore (`pm`, `appwidget`). */
-private val SHELL_ERROR = Regex("Exception|Error|Failure|Unknown|Denied", RegexOption.IGNORE_CASE)
+/** Parole che nell'uscita di un comando di shell indicano un errore (comando assente, uso sbagliato, rifiuto). */
+private val SHELL_ERROR = Regex("Exception|Error|Failure|Unknown|Denied|not found|Usage", RegexOption.IGNORE_CASE)
 
 /**
  * Esegue un comando di shell con i permessi della shell e ne restituisce tutta l'uscita.
