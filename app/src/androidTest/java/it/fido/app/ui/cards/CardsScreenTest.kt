@@ -3,7 +3,9 @@ package it.fido.app.ui.cards
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performTouchInput
@@ -17,8 +19,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import it.fido.app.AnrDismissRule
 import it.fido.app.domain.Card
 import it.fido.app.domain.CodeFormat
+import it.fido.app.ui.logoTag
 import it.fido.app.ui.theme.FidoTheme
 import org.junit.Rule
 import org.junit.Test
@@ -29,6 +33,9 @@ import org.junit.Test
  */
 @OptIn(ExperimentalTestApi::class)
 class CardsScreenTest {
+
+    @get:Rule(order = 0)
+    val anrRule = AnrDismissRule()
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -123,6 +130,32 @@ class CardsScreenTest {
 
         check(deleted == esselunga) { "Cancellazione riferita alla carta sbagliata: $deleted" }
         check(opened == esselunga) { "Apertura riferita alla carta sbagliata: $opened" }
+    }
+
+    // --- logo: la miniatura mostra il logo con colore automatico ---
+
+    @Test
+    fun rowOfChainWithLogoShowsTheLogo() {
+        composeRule.setContent {
+            FidoTheme { screen(cards = listOf(esselunga)) }
+        }
+
+        composeRule.onNodeWithTag(logoTag("esselunga"), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun rowOfChainWithoutLogoShowsNoLogo() {
+        val conad = Card(id = 4, name = "Conad", code = "CONAD-4", format = CodeFormat.CODE_128)
+        composeRule.setContent {
+            FidoTheme { screen(cards = listOf(conad)) }
+        }
+
+        composeRule.onAllNodes(
+            SemanticsMatcher("tessera con logo") {
+                it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("logo_") == true
+            },
+            useUnmergedTree = true,
+        ).assertCountEquals(0)
     }
 
     // --- ordine: azioni di spostamento e trascinamento ---

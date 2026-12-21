@@ -30,6 +30,7 @@ import com.google.zxing.MultiFormatReader
 import com.google.zxing.NotFoundException
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.GlobalHistogramBinarizer
+import it.fido.app.AnrDismissRule
 import it.fido.app.FidoApplication
 import it.fido.app.TEST_POLL_MS
 import it.fido.app.TEST_TIMEOUT_MS
@@ -62,6 +63,9 @@ import org.junit.runner.RunWith
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class CodeActivityTest {
+
+    @get:Rule(order = 0)
+    val anrRule = AnrDismissRule()
 
     @get:Rule
     val composeRule = createEmptyComposeRule()

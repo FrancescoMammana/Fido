@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.test.core.app.ActivityScenario
+import it.fido.app.AnrDismissRule
 import it.fido.app.FocusDiagnosticRule
 import it.fido.app.TestCards
 import it.fido.app.appRepository
@@ -54,6 +55,9 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CardsListFlowTest {
+
+    @get:Rule(order = 0)
+    val anrRule = AnrDismissRule()
 
     @get:Rule
     val composeRule = createEmptyComposeRule()

@@ -1,5 +1,6 @@
 package it.fido.app.domain
 
+import it.fido.app.ui.LogoResources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -70,5 +71,26 @@ class BrandCatalogTest {
         for (brand in BrandCatalog.BRANDS) {
             assertEquals(brand.name, brandOf(brand.name))
         }
+    }
+
+    @Test
+    fun logosAreUniqueAndCoverTwentyEightBrands() {
+        val keys = BrandCatalog.BRANDS.mapNotNull { it.logo }
+        assertEquals(28, keys.size)
+        assertEquals(keys.size, keys.toSet().size)
+    }
+
+    @Test
+    fun everyLogoKeyHasAResource() {
+        for (brand in BrandCatalog.BRANDS) {
+            brand.logo?.let { key ->
+                assertTrue("Nessuna risorsa per il logo $key (${brand.name})", LogoResources.drawableOf(key) != null)
+            }
+        }
+    }
+
+    @Test
+    fun unknownLogoKeyHasNoResource() {
+        assertNull(LogoResources.drawableOf("nessuno"))
     }
 }

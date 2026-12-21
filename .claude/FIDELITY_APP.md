@@ -37,9 +37,17 @@ Ogni carta ha almeno:
 
 - Ogni tessera ha un colore. Il testo sopra è scuro o bianco, quello che si legge meglio (contrasto di almeno 4,5:1).
 - Colore automatico: se il nome corrisponde a una delle catene più diffuse in Italia, il colore del marchio; altrimenti un colore di una tavolozza, sempre lo stesso per lo stesso nome.
-- Il catalogo delle catene è incluso nell'app (solo nomi e colori, nessun logo): nessuna richiesta in rete.
+- Il catalogo delle catene è incluso nell'app (nomi, colori e, dove possibile, il logo): nessuna richiesta in rete.
 - L'utente può scegliere il colore dalla tavolozza o prenderlo da una foto del fronte della carta, quando aggiunge la carta e anche dopo, dalla schermata del codice. Può sempre tornare al colore automatico.
 - Il colore dalla foto è il colore principale della carta: si ignorano i bordi della foto e, se la carta è colorata, prevale il colore vivo su scritte, bianco e nero.
+
+## Loghi delle catene
+
+- Per le catene del catalogo il cui logo ha una licenza libera (pubblico dominio o CC0, verificata su Wikimedia Commons), il logo è incluso nell'app. Per le altre resta la tessera colorata con il nome.
+- Una carta con colore automatico e logo disponibile ha la tessera bianca, in tema chiaro e scuro, con il logo al centro e il nome della carta sotto, in piccolo (serve a distinguere due carte della stessa catena).
+- Se l'utente sceglie un colore, la tessera torna colorata con il nome: il logo si vede solo con il colore automatico. Tornando ad "Automatico" il logo ricompare.
+- Il logo compare nel widget, nella miniatura dell'elenco e nell'anteprima della scelta del colore. Per chi usa un lettore dello schermo la tessera si legge con il nome della carta, come prima.
+- I loghi sono marchi dei rispettivi titolari: si usano solo per riconoscere la propria carta. Fonte e licenza di ogni logo sono elencate in `docs/LOGHI.md`.
 
 ## App: configurazione iniziale
 
@@ -103,7 +111,7 @@ Ogni carta ha almeno:
 ## Test richiesti
 
 - Test unitari per: generazione del codice, validazione del codice, parsing di XML e JSON, regole di deduplicazione.
-- Test unitari anche per: catalogo dei marchi, colore dalla foto, contrasto del testo, ordine delle carte.
+- Test unitari anche per: catalogo dei marchi, colore dalla foto, contrasto del testo, ordine delle carte, scelta tra logo e colore della tessera.
 - Test strumentali sull'emulatore per: aggiunta manuale, cancellazione con conferma, aggiornamento del widget, visualizzazione del codice, ordine nel widget e nell'elenco, migrazione del database, colore di una carta salvata.
 - Il piano deve indicare quali test girano su ogni issue.
 
@@ -115,4 +123,5 @@ Ogni carta ha almeno:
 - L'importazione da XML o JSON non si blocca su voci malformate.
 - Le carte cancellate non tornano dopo un riavvio.
 - Una carta spostata nell'app compare nella stessa posizione nel widget.
+- Una carta di una catena con logo, con colore automatico, mostra il logo nel widget.
 - Dopo l'aggiornamento dell'app nessuna carta è persa e l'ordine è quello di prima.

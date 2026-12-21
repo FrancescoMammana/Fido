@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import it.fido.app.AnrDismissRule
 import it.fido.app.appRepository
 import it.fido.app.domain.CodeFormat
 import it.fido.app.ui.add.AddCardActivity
@@ -36,6 +37,9 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ScanFormTest {
+
+    @get:Rule(order = 0)
+    val anrRule = AnrDismissRule()
 
     @get:Rule
     val composeRule = createEmptyComposeRule()
