@@ -43,4 +43,4 @@ Su Linux e nelle sessioni cloud: `bash ./gradlew …`. I test strumentali richie
 
 - Serve l'ambiente con `dl.google.com` raggiungibile (SDK Android e librerie Google). L'SDK va installato con `sdkmanager` e indicato in `local.properties` (`sdk.dir=…`), che è ignorato da Git.
 - `gh` funziona solo con `gh api`: `gh issue view N` diventa `gh api repos/FrancescoMammana/Fido/issues/N`, `gh pr create` diventa `gh api repos/FrancescoMammana/Fido/pulls -f title=… -f head=… -f base=main -f body=…`.
-- Nel cloud non c'è un emulatore: i test strumentali si compilano (`assembleDebugAndroidTest`) ma si eseguono solo in locale.
+- Nel cloud non c'è un emulatore (la macchina non ha KVM): i test strumentali si compilano (`assembleDebugAndroidTest`) e si eseguono nel job `test-strumentali` del workflow, su ogni pull request, con un emulatore Pixel 6 su API 26 e 36. L'esito e i test falliti si leggono dal job (`gh api repos/FrancescoMammana/Fido/actions/runs?branch=<ramo>`, poi `…/actions/jobs/<id>/logs`).
