@@ -42,3 +42,4 @@ Le issue si svolgono in ordine, una alla volta. Le scrive Opus, le sviluppa il s
 | 8 | Aggiunta con fotocamera | scelta della proposta da codice e testo | riconoscimento da immagine, conferma e salvataggio |
 | 9 | Widget a tessere, ordine, colori e aggiunta da foto | catalogo, colore dalla foto, contrasto, riordino, codice da una foto, colore nel modulo | migrazione 1→2, ordine nel widget, riordino nell'elenco, colore di una carta salvata, scelta «Da una foto» |
 | 10 | Completamento della issue 9: test strumentali | nessuno nuovo | tutti, eseguiti sull'emulatore |
+| 12 | Lint verde: API sperimentale della fotocamera dichiarata | nessuno nuovo | scansione con la fotocamera (invariata); `lintDebug` senza errori |
