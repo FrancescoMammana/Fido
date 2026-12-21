@@ -129,7 +129,14 @@ jobs:
           profile: pixel_6
           arch: x86_64
           disable-animations: true
-          script: bash ./gradlew connectedDebugAndroidTest
+          # Emulatore con più risorse: con poca RAM e CPU le app di sistema vanno in "non risponde" (issue 23).
+          cores: 4
+          ram-size: 4096M
+          # Su API 36 la finestra "Il sistema non risponde" di System UI ruba il focus
+          # e i test non ricevono il tasto Indietro (issue 23): si nascondono le finestre di errore.
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            bash ./gradlew connectedDebugAndroidTest
 
       # Legge i rapporti JUnit: un'annotazione per ogni test fallito e il dettaglio nel log.
       - name: Test falliti

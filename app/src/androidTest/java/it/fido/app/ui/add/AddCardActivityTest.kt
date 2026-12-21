@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import it.fido.app.AnrDismissRule
 import it.fido.app.MainActivity
 import it.fido.app.TestCards
 import it.fido.app.appRepository
@@ -45,6 +46,9 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class AddCardActivityTest {
+
+    @get:Rule(order = 0)
+    val anrRule = AnrDismissRule()
 
     @get:Rule
     val composeRule = createEmptyComposeRule()

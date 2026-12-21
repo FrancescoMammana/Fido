@@ -19,6 +19,7 @@ import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasComponent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import it.fido.app.AnrDismissRule
 import it.fido.app.R
 import it.fido.app.waitForNode
 import it.fido.app.ui.scan.ScanActivity
@@ -35,6 +36,9 @@ import org.junit.runner.RunWith
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class AddChooserActivityTest {
+
+    @get:Rule(order = 0)
+    val anrRule = AnrDismissRule()
 
     @get:Rule
     val composeRule = createEmptyComposeRule()
