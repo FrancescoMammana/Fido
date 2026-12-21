@@ -1,6 +1,7 @@
 package it.fido.app.widget
 
 import android.content.Context
+import android.graphics.Rect
 import android.os.Build
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -86,11 +87,11 @@ class CardsWidgetTest {
         val first = addCard("Prima")
         val second = addCard("Seconda")
         waitForText(second.name)
-        check(top(first.name) <= top(second.name)) { "Le carte nuove vanno in fondo" }
+        check(readingOrder(first.name, second.name) <= 0) { "Le carte nuove vanno in fondo" }
 
         runBlocking { appRepository().move(second.id, 0) }
 
-        waitUntil("Il widget non segue il nuovo ordine") { top(second.name) < top(first.name) }
+        waitUntil("Il widget non segue il nuovo ordine") { readingOrder(second.name, first.name) < 0 }
     }
 
     // --- tocco: apre subito la carta giusta ---
@@ -239,10 +240,21 @@ class CardsWidgetTest {
         }
     }
 
-    /** Bordo superiore della tessera di [cardName] sullo schermo. */
-    private fun top(cardName: String): Int {
+    /** Posizione della tessera di [cardName] sullo schermo: bordo superiore e sinistro. */
+    private fun bounds(cardName: String): Rect {
         waitForText(cardName)
-        return device.findObject(By.text(cardName)).visibleBounds.top
+        return device.findObject(By.text(cardName)).visibleBounds
+    }
+
+    /**
+     * Confronta due tessere in ordine di lettura: prima per riga (top), a parità di riga per colonna (left).
+     * Negativo se [a] viene prima di [b], zero se sono nella stessa posizione, positivo altrimenti.
+     * Il solo top non basta: due carte sulla stessa riga della griglia hanno lo stesso top.
+     */
+    private fun readingOrder(a: String, b: String): Int {
+        val first = bounds(a)
+        val second = bounds(b)
+        return if (first.top != second.top) first.top.compareTo(second.top) else first.left.compareTo(second.left)
     }
 
     private companion object {

@@ -165,7 +165,8 @@ class CardsScreenTest {
 
         // Trascina la prima maniglia di due righe e mezzo verso il basso: Esselunga finisce in fondo.
         val rowHeight = composeRule.onAllNodesWithTag(TAG_CARD_ROW)[0].fetchSemanticsNode().size.height.toFloat()
-        composeRule.onAllNodesWithTag(TAG_CARD_DRAG)[0].performTouchInput {
+        // La maniglia sta dentro la riga, che unisce i nodi figli: serve l'albero non unito.
+        composeRule.onAllNodesWithTag(TAG_CARD_DRAG, useUnmergedTree = true)[0].performTouchInput {
             down(center)
             repeat(DRAG_STEPS) { moveBy(Offset(0f, rowHeight * 2.5f / DRAG_STEPS)) }
             up()
