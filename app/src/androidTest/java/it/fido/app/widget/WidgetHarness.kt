@@ -101,11 +101,18 @@ class WidgetHarness {
         check(Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             "Collegamento del widget non consentito con la shell. Pacchetto: ${context.packageName}, provider: $provider"
         }
-        bindThroughSystemWindow(started, widgetId, provider)
-        check(bindAllowedWhenReady(widgetId, provider)) {
-            "Collegamento del widget ancora non consentito dopo la finestra di sistema. " +
-                "Pacchetto: ${context.packageName}, provider: $provider. ${foregroundDiagnostic()}"
+        // Se la prima finestra chiude senza permesso, si ripete il giro una volta (issue 16, secondo giro).
+        val attempts = mutableListOf<String>()
+        repeat(WINDOW_ATTEMPTS) { attempt ->
+            val wasChecked = bindThroughSystemWindow(started, widgetId, provider)
+            if (bindAllowedWhenReady(widgetId, provider)) return
+            attempts += "tentativo ${attempt + 1}: casella già spuntata=$wasChecked"
         }
+        throw AssertionError(
+            "Collegamento del widget ancora non consentito dopo la finestra di sistema " +
+                "(${attempts.joinToString("; ")}). Pacchetto: ${context.packageName}, provider: $provider. " +
+                foregroundDiagnostic(),
+        )
     }
 
     /** Prova il collegamento con il permesso della shell (da API 29) o senza (prima). */
@@ -140,7 +147,7 @@ class WidgetHarness {
         started: ActivityScenario<ComponentActivity>,
         widgetId: Int,
         provider: ComponentName,
-    ) {
+    ): Boolean {
         val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider)
@@ -153,7 +160,8 @@ class WidgetHarness {
                 "La finestra di sistema per il collegamento del widget non è comparsa " +
                     "(manca la casella '$ID_ALWAYS_USE' in $ANDROID_PACKAGE). ${foregroundDiagnostic()}",
             )
-        if (!alwaysUse.isChecked) alwaysUse.click()
+        val wasChecked = alwaysUse.isChecked
+        if (!wasChecked) alwaysUse.click()
 
         val confirm = device.wait(Until.findObject(By.res(ANDROID_PACKAGE, ID_BUTTON1)), TEST_TIMEOUT_MS)
             ?: throw AssertionError(
@@ -164,6 +172,7 @@ class WidgetHarness {
         check(device.wait(Until.gone(By.res(ANDROID_PACKAGE, ID_ALWAYS_USE)), TEST_TIMEOUT_MS)) {
             "La finestra di collegamento del widget non si è chiusa dopo la conferma. ${foregroundDiagnostic()}"
         }
+        return wasChecked
     }
 
     /** Solo al fallimento: pacchetto in primo piano e id degli elementi visibili, accorciati. */
@@ -196,6 +205,7 @@ class WidgetHarness {
         const val WIDGET_WIDTH_DP = 300
         const val WIDGET_HEIGHT_DP = 260
         const val TOP_MARGIN_DP = 32
+        const val WINDOW_ATTEMPTS = 2
         const val DIAGNOSTIC_ITEMS = 20
         const val DIAGNOSTIC_CHARS = 400
     }
