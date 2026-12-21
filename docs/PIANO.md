@@ -44,4 +44,4 @@ Le issue si svolgono in ordine, una alla volta. Le scrive Opus, le sviluppa il s
 | 10 | Completamento della issue 9: test strumentali | nessuno nuovo | tutti, eseguiti sull'emulatore |
 | 12 | Lint verde: API sperimentale della fotocamera dichiarata | nessuno nuovo | scansione con la fotocamera (invariata); `lintDebug` senza errori |
 | 14 | Test strumentali su GitHub Actions con l'emulatore | nessuno nuovo | tutti, eseguiti dal job `test-strumentali` su API 26 e una recente |
-| 16 | Test strumentali verdi su API 26 | nessuno nuovo | tutti, verdi su API 26 e 36 nel job `test-strumentali` |
+| 16 | Test strumentali verdi su API 26 | nessuno nuovo | tutti verdi su API 36; su API 26 tutti tranne quelli del widget, che si eseguono da API 29 |
