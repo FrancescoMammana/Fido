@@ -85,15 +85,17 @@ class WidgetHarness {
         try {
             val id = host.allocateAppWidgetId()
             // Il permesso va al pacchetto che ospita il widget (l'app), come da issue 16.
-            val grant = if (adopted) "" else shellCommand("cmd appwidget grantbind --package ${context.packageName} --user current")
+            // Con 2>&1 anche l'errore di stderr torna nell'uscita, che altrimenti UiAutomation scarta.
+            val grant = if (adopted) "" else shellCommand("cmd appwidget grantbind --package ${context.packageName} --user current 2>&1")
             val provider = ComponentName(context, CardsWidgetReceiver::class.java)
             if (!appWidgetManager.bindAppWidgetIdIfAllowed(id, provider)) {
                 // Diagnostica (issue 16): uscita del comando di concessione e i comandi appwidget disponibili.
-                val help = shellOutput("cmd appwidget help").take(DIAGNOSTIC_CHARS)
+                val service = shellOutput("service check appwidget 2>&1").trim()
+                val help = shellOutput("cmd appwidget help 2>&1").take(DIAGNOSTIC_CHARS)
                 host.deleteAppWidgetId(id)
                 throw AssertionError(
                     "Collegamento del widget non consentito. grantbind: '${grant.trim()}'. " +
-                        "Comandi appwidget: '$help'. Pacchetto: ${context.packageName}, provider: $provider",
+                        "Servizio: '${service}'. Comandi appwidget: '$help'. Pacchetto: ${context.packageName}, provider: $provider",
                 )
             }
             return id
