@@ -125,6 +125,8 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}
+          # I test sul codice presuppongono uno schermo da telefono (1080 px di larghezza).
+          profile: pixel_6
           arch: x86_64
           disable-animations: true
           script: bash ./gradlew connectedDebugAndroidTest
