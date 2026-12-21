@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import it.fido.app.AnrDismissRule
 import it.fido.app.domain.Card
 import it.fido.app.domain.CodeFormat
 import it.fido.app.ui.logoTag
@@ -32,6 +33,9 @@ import org.junit.Test
  */
 @OptIn(ExperimentalTestApi::class)
 class CardsScreenTest {
+
+    @get:Rule(order = 0)
+    val anrRule = AnrDismissRule()
 
     @get:Rule
     val composeRule = createComposeRule()

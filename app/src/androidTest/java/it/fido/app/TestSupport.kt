@@ -6,6 +6,8 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
 import it.fido.app.data.AddResult
 import it.fido.app.data.NewCard
 import it.fido.app.data.CardRepository
@@ -60,6 +62,44 @@ class FocusDiagnosticRule : TestRule {
         }
     }
 }
+
+/**
+ * Chiude le finestre "Application Not Responding" prima di ogni test (issue 23): su emulatore lento
+ * una finestra di errore di sistema prende il focus e il tasto Indietro non arriva all'app.
+ * Non fa mai fallire un test: ogni errore della regola viene ignorato.
+ */
+class AnrDismissRule : TestRule {
+    override fun apply(base: Statement, description: Description): Statement = object : Statement() {
+        override fun evaluate() {
+            runCatching { chiudiFinestreAnr() }
+            base.evaluate()
+        }
+    }
+}
+
+private const val ANR_TITOLO = "Application Not Responding"
+private const val ANR_TENTATIVI = 3
+private const val ANR_ATTESA_MS = 3_000L
+
+/**
+ * Se `mCurrentFocus` è una finestra ANR, preme "Attendi" (`android:id/aerr_wait`) o, se il pulsante
+ * non c'è, Indietro. Ripete fino a [ANR_TENTATIVI] volte e attende che il focus torni a una finestra normale.
+ */
+fun chiudiFinestreAnr() {
+    val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    repeat(ANR_TENTATIVI) {
+        if (!focoSuAnr()) return
+        val attendi = device.findObject(By.res("android", "aerr_wait"))
+        if (attendi != null) attendi.click() else device.pressBack()
+        val fine = System.currentTimeMillis() + ANR_ATTESA_MS
+        while (focoSuAnr() && System.currentTimeMillis() < fine) Thread.sleep(TEST_POLL_MS)
+    }
+}
+
+/** Vero se la finestra con il focus è una finestra "Application Not Responding". */
+private fun focoSuAnr(): Boolean = shellOutput("dumpsys window")
+    .lineSequence()
+    .any { "mCurrentFocus" in it && ANR_TITOLO in it }
 
 /** Righe di `dumpsys window` che dicono chi ha il focus. Non lancia mai: in caso di errore lo scrive. */
 fun focusDiagnosis(): String = runCatching {

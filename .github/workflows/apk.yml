@@ -129,6 +129,9 @@ jobs:
           profile: pixel_6
           arch: x86_64
           disable-animations: true
+          # Emulatore con più risorse: con poca RAM e CPU le app di sistema vanno in "non risponde" (issue 23).
+          cores: 4
+          ram-size: 4096M
           # Su API 36 la finestra "Il sistema non risponde" di System UI ruba il focus
           # e i test non ricevono il tasto Indietro (issue 23): si nascondono le finestre di errore.
           script: |

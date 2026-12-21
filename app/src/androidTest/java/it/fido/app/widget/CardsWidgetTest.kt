@@ -11,6 +11,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
+import it.fido.app.AnrDismissRule
 import it.fido.app.R
 import it.fido.app.TEST_TIMEOUT_MS
 import it.fido.app.TestCards
@@ -23,6 +24,7 @@ import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -37,6 +39,9 @@ import org.junit.runner.RunWith
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.Q)
 @RunWith(AndroidJUnit4::class)
 class CardsWidgetTest {
+
+    @get:Rule(order = 0)
+    val anrRule = AnrDismissRule()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
