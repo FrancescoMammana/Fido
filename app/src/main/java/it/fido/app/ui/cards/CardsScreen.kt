@@ -1,5 +1,8 @@
 package it.fido.app.ui.cards
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,7 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -24,16 +28,32 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import it.fido.app.R
 import it.fido.app.domain.Card
 import it.fido.app.importer.ImportOutcome
+import kotlinx.coroutines.launch
 
 internal const val TAG_CARDS_EMPTY = "cards_empty"
 internal const val TAG_CARDS_IMPORT_BUTTON = "cards_import_button"
@@ -60,6 +80,7 @@ internal fun CardsScreen(
     onOpen: (Card) -> Unit,
     onDelete: (Card) -> Unit,
     onDismissResult: () -> Unit,
+    onReorder: (List<Long>) -> Unit = {},
 ) {
     Scaffold(
         floatingActionButton = {
@@ -105,7 +126,7 @@ internal fun CardsScreen(
                         onAdd = onAdd,
                         onImport = onImport,
                     )
-                    else -> CardList(cards = cards, onOpen = onOpen, onDelete = onDelete)
+                    else -> CardList(cards = cards, onOpen = onOpen, onDelete = onDelete, onReorder = onReorder)
                 }
             }
         }
@@ -116,21 +137,139 @@ internal fun CardsScreen(
     }
 }
 
+/**
+ * Elenco riordinabile. Trascinando la maniglia di una riga la carta segue il dito e scambia il posto
+ * con quelle che attraversa; l'elenco scorre da solo vicino ai bordi. Al rilascio il nuovo ordine
+ * va a [onReorder], che lo salva: il widget lo segue. Chi usa un lettore dello schermo ha le azioni
+ * «Sposta su», «Sposta giù» e «Sposta in cima» su ogni riga.
+ */
 @Composable
-private fun CardList(cards: List<Card>, onOpen: (Card) -> Unit, onDelete: (Card) -> Unit) {
+private fun CardList(
+    cards: List<Card>,
+    onOpen: (Card) -> Unit,
+    onDelete: (Card) -> Unit,
+    onReorder: (List<Long>) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val latestCards by rememberUpdatedState(cards)
+    val latestOnReorder by rememberUpdatedState(onReorder)
+    // Ordine mostrato: segue il database, tranne mentre una carta è trascinata.
+    var order by remember { mutableStateOf(cards) }
+    var draggingId by remember { mutableStateOf<Long?>(null) }
+    var dragDelta by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(cards) {
+        if (draggingId == null) order = cards
+    }
+
+    fun commit(newOrder: List<Card>) {
+        order = newOrder
+        val ids = newOrder.map { it.id }
+        if (ids != latestCards.map { it.id }) latestOnReorder(ids)
+    }
+
+    fun dragBy(id: Long, dy: Float) {
+        dragDelta += dy
+        val layout = listState.layoutInfo
+        val current = layout.visibleItemsInfo.firstOrNull { it.key == id } ?: return
+
+        // Vicino ai bordi l'elenco scorre; la carta resta sotto il dito.
+        val top = current.offset + dragDelta
+        val bottom = top + current.size
+        val overflow = when {
+            dy > 0 && bottom > layout.viewportEndOffset - layout.afterContentPadding -> dy
+            dy < 0 && top < layout.viewportStartOffset -> dy
+            else -> 0f
+        }
+        if (overflow != 0f) {
+            scope.launch { dragDelta += listState.scrollBy(overflow) }
+        }
+
+        val center = top + current.size / 2f
+        val target = layout.visibleItemsInfo.firstOrNull { item ->
+            item.key != id && center >= item.offset && center <= item.offset + item.size
+        } ?: return
+        val from = order.indexOfFirst { it.id == id }
+        val to = order.indexOfFirst { it.id == target.key }
+        if (from < 0 || to < 0) return
+        // La prima riga visibile fa da àncora allo scorrimento: va tenuta ferma quando si scambia con essa.
+        val firstVisible = listState.firstVisibleItemIndex
+        val firstOffset = listState.firstVisibleItemScrollOffset
+        order = order.toMutableList().apply { add(to, removeAt(from)) }
+        dragDelta -= (target.offset - current.offset)
+        if (from == firstVisible || to == firstVisible) {
+            scope.launch { listState.scrollToItem(firstVisible, firstOffset) }
+        }
+    }
+
+    fun endDrag() {
+        draggingId = null
+        dragDelta = 0f
+        commit(order)
+    }
+
+    val moveUp = stringResource(R.string.cards_move_up)
+    val moveDown = stringResource(R.string.cards_move_down)
+    val moveTop = stringResource(R.string.cards_move_top)
+
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize().testTag(TAG_CARDS_LIST),
         // Spazio in fondo: l'ultima riga, col suo cestino, resta sopra il pulsante «Aggiungi» e la barra di navigazione.
         contentPadding = PaddingValues(bottom = 96.dp),
     ) {
-        items(items = cards, key = { it.id }, contentType = { "card" }) { card ->
+        itemsIndexed(items = order, key = { _, card -> card.id }, contentType = { _, _ -> "card" }) { index, card ->
+            val dragging = card.id == draggingId
+            val moves = buildList {
+                if (index > 0) {
+                    add(CustomAccessibilityAction(moveUp) { commit(order.moved(index, index - 1)); true })
+                    add(CustomAccessibilityAction(moveTop) { commit(order.moved(index, 0)); true })
+                }
+                if (index < order.lastIndex) {
+                    add(CustomAccessibilityAction(moveDown) { commit(order.moved(index, index + 1)); true })
+                }
+            }
             CardRow(
                 card = card,
                 onOpen = { onOpen(card) },
                 onDelete = { onDelete(card) },
+                modifier = Modifier
+                    .then(
+                        if (dragging) {
+                            Modifier
+                                .zIndex(1f)
+                                .graphicsLayer { translationY = dragDelta }
+                                .shadow(8.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        } else {
+                            Modifier.animateItem()
+                        },
+                    )
+                    .semantics { customActions = moves },
+                dragHandle = Modifier.pointerInput(card.id) {
+                    detectVerticalDragGestures(
+                        onDragStart = {
+                            draggingId = card.id
+                            dragDelta = 0f
+                        },
+                        onDragEnd = ::endDrag,
+                        onDragCancel = ::endDrag,
+                        onVerticalDrag = { change, amount ->
+                            change.consume()
+                            dragBy(card.id, amount)
+                        },
+                    )
+                },
             )
         }
     }
+}
+
+/** La stessa lista con l'elemento in [from] spostato in [to]. */
+internal fun <T> List<T>.moved(from: Int, to: Int): List<T> {
+    if (from !in indices) return this
+    return toMutableList().apply { add(to.coerceIn(0, lastIndex), removeAt(from)) }
 }
 
 @Composable

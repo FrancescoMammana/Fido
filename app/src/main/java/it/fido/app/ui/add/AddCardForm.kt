@@ -9,11 +9,13 @@ enum class AddCardField { NAME, CODE }
 
 /**
  * Ciò che l'utente ha scritto. [format] `null` vuol dire «codice a barre (automatico)».
+ * [color] è il colore della tessera in ARGB, `null` per quello automatico.
  */
 data class AddCardInput(
     val name: String = "",
     val code: String = "",
     val format: CodeFormat? = null,
+    val color: Int? = null,
 )
 
 /**

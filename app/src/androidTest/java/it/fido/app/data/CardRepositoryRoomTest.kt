@@ -100,6 +100,14 @@ class CardRepositoryRoomTest {
         override suspend fun findByCode(code: String) = delegate.findByCode(code)
 
         override suspend fun deleteById(id: Long) = delegate.deleteById(id)
+
+        override suspend fun orderedIds() = delegate.orderedIds()
+
+        override suspend fun nextPosition() = delegate.nextPosition()
+
+        override suspend fun updatePosition(id: Long, position: Int) = delegate.updatePosition(id, position)
+
+        override suspend fun updateColor(id: Long, color: Int?) = delegate.updateColor(id, color)
     }
 
     private companion object {

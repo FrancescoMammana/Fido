@@ -58,7 +58,9 @@ class AddChooserActivityTest {
 
         composeRule.onNodeWithTag(AddChooserActivity.TAG_CAMERA).assertIsEnabled()
         composeRule.onNodeWithTag(AddChooserActivity.TAG_MANUAL).assertIsEnabled()
+        composeRule.onNodeWithTag(AddChooserActivity.TAG_PHOTO).assertIsEnabled()
         composeRule.onNodeWithText(context.getString(R.string.chooser_camera)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.chooser_photo)).assertIsDisplayed()
     }
 
     @Test
@@ -72,6 +74,20 @@ class AddChooserActivityTest {
         composeRule.onNodeWithTag(AddChooserActivity.TAG_CAMERA).performClick()
 
         intended(hasComponent(ScanActivity::class.java.name))
+        composeRule.waitUntilClosed(scenario)
+    }
+
+    @Test
+    fun photoChoiceOpensThePhotoReaderAndClosesTheChooser() {
+        initIntents()
+        intending(hasComponent(PhotoAddActivity::class.java.name))
+            .respondWith(Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null))
+        val scenario = launchChooser()
+        composeRule.waitForNode(hasTestTag(AddChooserActivity.TAG_PHOTO))
+
+        composeRule.onNodeWithTag(AddChooserActivity.TAG_PHOTO).performClick()
+
+        intended(hasComponent(PhotoAddActivity::class.java.name))
         composeRule.waitUntilClosed(scenario)
     }
 

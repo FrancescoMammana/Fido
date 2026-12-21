@@ -2,7 +2,6 @@ package it.fido.app.ui.cards
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,17 +30,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.fido.app.R
-import it.fido.app.domain.AvatarPalette
 import it.fido.app.domain.Card
+import it.fido.app.domain.TileColors
 
 /**
- * Riga dell'elenco. Il tocco sulla riga apre il codice; il cestino chiede la cancellazione.
- * Entrambe le aree sono di almeno 48 dp e hanno una descrizione diversa per ogni carta.
+ * Riga dell'elenco. Il tocco sulla riga apre il codice; il cestino chiede la cancellazione; la
+ * maniglia a destra, trascinata, sposta la carta ([dragHandle] la rende trascinabile).
+ * Tutte le aree sono di almeno 48 dp e hanno una descrizione diversa per ogni carta.
  */
 @Composable
-internal fun CardRow(card: Card, onOpen: () -> Unit, onDelete: () -> Unit) {
+internal fun CardRow(
+    card: Card,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    dragHandle: Modifier = Modifier,
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clickable(
@@ -53,7 +59,7 @@ internal fun CardRow(card: Card, onOpen: () -> Unit, onDelete: () -> Unit) {
             .testTag(TAG_CARD_ROW),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CardAvatar(name = card.name)
+        CardTileThumbnail(card = card)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -76,28 +82,42 @@ internal fun CardRow(card: Card, onOpen: () -> Unit, onDelete: () -> Unit) {
                 contentDescription = stringResource(R.string.cards_delete_description, card.name),
             )
         }
+        Box(
+            modifier = dragHandle
+                .size(48.dp)
+                .testTag(TAG_CARD_DRAG),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_drag),
+                // Per chi usa un lettore dello schermo lo spostamento è nelle azioni della riga.
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
-/** Cerchio colorato con l'iniziale del nome. Il colore viene da [AvatarPalette]. */
+/** Piccola tessera con l'iniziale, nel colore della carta: lo stesso del widget. */
 @Composable
-internal fun CardAvatar(name: String) {
+internal fun CardTileThumbnail(card: Card) {
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(Color(AvatarPalette.colorFor(name)))
+            .size(width = 52.dp, height = 34.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(TileColors.backgroundOf(card)))
             // Il nome è già letto dalla riga: l'iniziale non va letta due volte.
             .clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = AvatarPalette.initialOf(name),
-            color = Color.White,
-            style = MaterialTheme.typography.titleMedium,
+            text = TileColors.initialOf(card.name),
+            color = Color(TileColors.textOf(card)),
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
         )
     }
 }
 
 internal const val TAG_CARD_ROW = "card_row"
+internal const val TAG_CARD_DRAG = "card_drag"

@@ -4,11 +4,13 @@
 
 | Tema | Scelta | Motivo |
 |---|---|---|
-| Widget | Jetpack Glance | Elenco scorrevole e aggiornamento da un `Flow` con poco codice, senza `RemoteViewsService`. |
+| Widget | Jetpack Glance, griglia a due colonne (`LazyVerticalGrid`) | Griglia scorrevole e aggiornamento da un `Flow` con poco codice, senza `RemoteViewsService`. Le tessere sono un drawable bianco colorato con un filtro: angoli arrotondati anche prima di Android 12. |
 | Codice dal widget | Activity dedicata a schermo pieno (`CodeActivity`) | Un widget non può occupare tutto lo schermo né alzare la luminosità. Si apre con un tocco, fuori dal task dell'app. |
 | Persistenza | Room | Indice univoco sul codice (niente duplicati anche in caso di scritture concorrenti) e `Flow` osservabile. |
 | Generazione codici | ZXing `core` | ML Kit legge soltanto. ZXing è puro JVM, quindi testabile senza emulatore. |
 | Lettura codici e testo | ML Kit con modelli inclusi nell'APK | Legge codice e numero stampato, tutto in locale. |
+| Colore delle tessere | Catalogo dei marchi incluso nell'app, colore principale calcolato in Kotlin puro dai pixel della foto | Nessuna richiesta in rete; la scelta del colore si prova senza emulatore. |
+| Ordine delle carte | Colonna `position` (database versione 2, migrazione dalla 1 che conserva l'ordine alfabetico di prima) | Il widget e l'elenco leggono lo stesso ordine. |
 | Privacy | Permesso `INTERNET` e componenti di telemetria rimossi dal manifest, backup disattivato | I dati non possono lasciare il dispositivo. |
 | Dipendenze | Contenitore manuale in `FidoApplication` | L'app è piccola, un framework di DI sarebbe eccessivo. |
 
@@ -26,7 +28,7 @@
 
 ## Issue e test
 
-Le issue si svolgono in ordine, una alla volta.
+Le issue si svolgono in ordine, una alla volta. Le scrive Opus, le sviluppa il subagent `sviluppatore`, Opus fa la review: il metodo è in [CLAUDE.md](../CLAUDE.md).
 
 | # | Issue | Test unitari | Test strumentali |
 |---|---|---|---|
@@ -38,3 +40,11 @@ Le issue si svolgono in ordine, una alla volta.
 | 6 | Aggiunta manuale | stato del modulo | carta valida, codice non valido, duplicato |
 | 7 | Widget | nessuno | aggiornamento, apertura del codice, cancellazione, aggiunta |
 | 8 | Aggiunta con fotocamera | scelta della proposta da codice e testo | riconoscimento da immagine, conferma e salvataggio |
+| 9 | Widget a tessere, ordine, colori e aggiunta da foto | catalogo, colore dalla foto, contrasto, riordino, codice da una foto, colore nel modulo | migrazione 1→2, ordine nel widget, riordino nell'elenco, colore di una carta salvata, scelta «Da una foto» |
+| 10 | Completamento della issue 9: test strumentali | nessuno nuovo | tutti, eseguiti sull'emulatore |
+| 12 | Lint verde: API sperimentale della fotocamera dichiarata | nessuno nuovo | scansione con la fotocamera (invariata); `lintDebug` senza errori |
+| 14 | Test strumentali su GitHub Actions con l'emulatore | nessuno nuovo | tutti, eseguiti dal job `test-strumentali` su API 26 e una recente |
+| 16 | Test strumentali verdi su API 26 | nessuno nuovo | tutti verdi su API 36; su API 26 tutti tranne quelli del widget, che si eseguono da API 29 |
+| 19 | Test della issue 9: maniglia di trascinamento e ordine nella griglia | nessuno nuovo | trascinamento nell'elenco, ordine nel widget (in ordine di lettura) |
+| 21 | Test del codice stabili: cattura ripetuta | nessuno nuovo | rilettura di EAN-13, QR e Code 128 stabile su API 26 e 36 |
+| 23 | Focus della finestra perso su API 36 | nessuno nuovo | elenco, importazione e codice stabili su API 36 (tre esecuzioni verdi) |

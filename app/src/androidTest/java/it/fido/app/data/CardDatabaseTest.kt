@@ -1,6 +1,7 @@
 package it.fido.app.data
 
 import android.database.sqlite.SQLiteConstraintException
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -68,16 +69,59 @@ class CardDatabaseTest {
     }
 
     @Test
-    fun cardsAreOrderedByNameIgnoringCaseThenId() {
+    fun cardsKeepTheOrderTheyWereAddedInAndCanBeReordered() {
         val repo = CardRepository(open("fido-test-order.db").cardDao())
         runBlocking { repo.add("esselunga", "1111", CodeFormat.CODE_128) }
         runBlocking { repo.add("Decathlon", "2222", CodeFormat.CODE_128) }
-        runBlocking { repo.add("Bennet", "3333", CodeFormat.CODE_128) }
-        runBlocking { repo.add("Esselunga", "4444", CodeFormat.CODE_128) }
+        val bennet = runBlocking { repo.add("Bennet", "3333", CodeFormat.CODE_128) } as AddResult.Added
 
-        val names = runBlocking { repo.cards.first() }.map { it.name }
+        assertEquals(listOf("esselunga", "Decathlon", "Bennet"), runBlocking { repo.cards.first() }.map { it.name })
 
-        assertEquals(listOf("Bennet", "Decathlon", "esselunga", "Esselunga"), names)
+        assertTrue(runBlocking { repo.move(bennet.card.id, 0) })
+        assertEquals(listOf("Bennet", "esselunga", "Decathlon"), runBlocking { repo.cards.first() }.map { it.name })
+    }
+
+    // --- migrazione dalla versione 1: nessuna carta persa, ordine di prima ---
+
+    @Test
+    fun migrationFromVersionOneKeepsCardsInTheirPreviousOrder() {
+        val name = "fido-test-migration.db"
+        createVersionOne(name, listOf("zeta" to "Z1", "Alfa" to "A1", "beta" to "B1", "alfa" to "A2"))
+
+        val db = Room.databaseBuilder(context, FidoDatabase::class.java, name)
+            .addMigrations(FidoDatabase.MIGRATION_1_2)
+            .build()
+            .also { openedDatabases += it }
+        val repo = CardRepository(db.cardDao())
+
+        val cards = runBlocking { repo.cards.first() }
+        // Ordine della versione 1: per nome senza maiuscole, a parità per id.
+        assertEquals(listOf("Alfa", "alfa", "beta", "zeta"), cards.map { it.name })
+        assertEquals(listOf("A1", "A2", "B1", "Z1"), cards.map { it.code })
+        assertTrue(cards.all { it.color == null })
+
+        // Una carta nuova va in fondo.
+        runBlocking { repo.add("Nuova", "N1", CodeFormat.CODE_128) }
+        assertEquals("Nuova", runBlocking { repo.cards.first() }.last().name)
+    }
+
+    /** Crea un database come lo lasciava la versione 1 dell'app, con le carte date (nome, codice). */
+    private fun createVersionOne(name: String, rows: List<Pair<String, String>>) {
+        val file = context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `cards` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `code` TEXT NOT NULL, `format` TEXT NOT NULL)",
+            )
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_cards_code` ON `cards` (`code`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+            db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '$VERSION_ONE_HASH')")
+            rows.forEach { (cardName, code) ->
+                db.execSQL("INSERT INTO cards (name, code, format) VALUES (?, ?, 'CODE_128')", arrayOf(cardName, code))
+            }
+            db.version = 1
+        }
     }
 
     @Test
@@ -163,6 +207,10 @@ class CardDatabaseTest {
             "fido-test-persistence.db",
             "fido-test-concurrency.db",
             "fido-test-main.db",
+            "fido-test-migration.db",
         )
+
+        /** Impronta dello schema della versione 1, da `app/schemas/.../1.json`. */
+        const val VERSION_ONE_HASH = "893326e2bc891896ccf64302d7896bc3"
     }
 }

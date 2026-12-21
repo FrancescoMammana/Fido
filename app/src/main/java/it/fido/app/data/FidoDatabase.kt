@@ -4,12 +4,17 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * Database dell'app. Versione 1, schema esportato in `app/schemas`.
- * Nessuna migrazione distruttiva: una futura versione deve fornire la migrazione.
+ * Database dell'app. Schema esportato in `app/schemas`.
+ * Nessuna migrazione distruttiva: ogni versione nuova fornisce la propria migrazione.
+ *
+ * - Versione 1: nome, codice, formato.
+ * - Versione 2: ordine scelto dall'utente (`position`) e colore della tessera (`color`).
  */
-@Database(entities = [CardEntity::class], version = 1, exportSchema = true)
+@Database(entities = [CardEntity::class], version = 2, exportSchema = true)
 abstract class FidoDatabase : RoomDatabase() {
 
     abstract fun cardDao(): CardDao
@@ -17,8 +22,29 @@ abstract class FidoDatabase : RoomDatabase() {
     companion object {
         const val APP_DATABASE_NAME = "fido.db"
 
+        /**
+         * Aggiunge ordine e colore. Le carte esistenti tengono l'ordine che avevano (per nome, senza
+         * distinguere maiuscole, poi per id) e il colore automatico.
+         */
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE cards ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE cards ADD COLUMN color INTEGER")
+                db.execSQL(
+                    """
+                    UPDATE cards SET position = (
+                        SELECT COUNT(*) FROM cards AS other
+                        WHERE other.name < cards.name COLLATE NOCASE
+                            OR (other.name = cards.name COLLATE NOCASE AND other.id < cards.id)
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         fun create(context: Context): FidoDatabase =
             Room.databaseBuilder(context.applicationContext, FidoDatabase::class.java, APP_DATABASE_NAME)
+                .addMigrations(MIGRATION_1_2)
                 .build()
     }
 }

@@ -261,4 +261,62 @@ class AddCardViewModelTest {
         assertTrue(seen.saved)
         assertFalse(seen.saving)
     }
+
+    // --- colore della tessera ---
+
+    @Test
+    fun chosenColorIsSavedWithTheCard() = vmTest {
+        val fixture = Fixture(this, validEan)
+        val red = 0xFFD7322C.toInt()
+
+        fixture.viewModel.onColorChange(red)
+        fixture.viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(red, fixture.dao.rows.single().color)
+    }
+
+    @Test
+    fun automaticColorIsSavedAsNull() = vmTest {
+        val fixture = Fixture(this, validEan)
+
+        fixture.viewModel.onColorChange(0xFF123456.toInt())
+        fixture.viewModel.onColorChange(null)
+        fixture.viewModel.save()
+        advanceUntilIdle()
+
+        assertNull(fixture.dao.rows.single().color)
+    }
+
+    @Test
+    fun colorFromThePhotoIsOfferedAndChosen() = vmTest {
+        val fixture = Fixture(this, validEan)
+        val photo = 0xFF2E6A55.toInt()
+
+        fixture.viewModel.onPhotoColor(photo)
+
+        assertEquals(photo, fixture.viewModel.state.value.photoColor)
+        assertEquals(photo, fixture.viewModel.state.value.input.color)
+    }
+
+    @Test
+    fun colorFromTheIntentIsThePhotoColorAndIsChosen() {
+        val photo = 0xFF2E6A55.toInt()
+        val state = AddCardViewModel.initialState(validEan.copy(color = photo), SavedStateHandle())
+
+        assertEquals(photo, state.input.color)
+        assertEquals(photo, state.photoColor)
+    }
+
+    @Test
+    fun savedColorChoiceWinsOverTheIntentAfterProcessDeath() = vmTest {
+        val handle = SavedStateHandle()
+        val first = Fixture(this, validEan.copy(color = 0xFF2E6A55.toInt()), handle)
+        first.viewModel.onColorChange(null)
+
+        val restored = AddCardViewModel.initialState(validEan.copy(color = 0xFF2E6A55.toInt()), handle)
+
+        assertNull(restored.input.color)
+        assertEquals(0xFF2E6A55.toInt(), restored.photoColor)
+    }
 }

@@ -33,6 +33,22 @@ internal class FakeCardDao : CardDao {
 
     override fun observeAll() = flow
 
+    override suspend fun orderedIds(): List<Long> = sorted().map { it.id }
+
+    override suspend fun nextPosition(): Int = (rows.maxOfOrNull { it.position } ?: -1) + 1
+
+    override suspend fun updatePosition(id: Long, position: Int): Int = update(id) { it.copy(position = position) }
+
+    override suspend fun updateColor(id: Long, color: Int?): Int = update(id) { it.copy(color = color) }
+
+    private fun update(id: Long, transform: (CardEntity) -> CardEntity): Int {
+        val index = rows.indexOfFirst { it.id == id }
+        if (index < 0) return 0
+        rows[index] = transform(rows[index])
+        publish()
+        return 1
+    }
+
     override suspend fun getById(id: Long): CardEntity? = rows.firstOrNull { it.id == id }
 
     override suspend fun findByCode(code: String): CardEntity? = rows.firstOrNull { it.code == code }
@@ -44,6 +60,9 @@ internal class FakeCardDao : CardDao {
     }
 
     private fun publish() {
-        flow.value = rows.sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
+        flow.value = sorted()
     }
+
+    /** Come la query: per posizione, poi per id. */
+    private fun sorted(): List<CardEntity> = rows.sortedWith(compareBy({ it.position }, { it.id }))
 }

@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
-    <!-- Unico permesso aggiunto dall'app: la fotocamera, solo per la scansione. -->
+    <!-- Unico permesso aggiunto dall'app: la fotocamera, per la scansione e per fotografare la carta. -->
     <uses-permission android:name="android.permission.CAMERA" />
 
     <!--
@@ -79,6 +79,25 @@
             android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.Fido.Dialog" />
+
+        <!--
+            Aggiunta da una foto della carta: selettore di foto di sistema, poi il modulo. Finestra trasparente
+            come la scelta di aggiunta; taskAffinity vuoto: dal widget sta in un task proprio.
+        -->
+        <activity
+            android:name=".ui.add.PhotoAddActivity"
+            android:autoRemoveFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Fido.Dialog" />
+
+        <!-- Colore di una carta già salvata: avviato dalla schermata del codice, nello stesso task. -->
+        <activity
+            android:name=".ui.color.CardColorActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Fido" />
 
         <!--
             Scansione con la fotocamera: avviata dalla scelta di aggiunta, nello stesso task. Non esportata;

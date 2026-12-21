@@ -8,41 +8,43 @@
     <path
         android:fillColor="#FFF4F1F8"
         android:pathData="M12,0h226a12,12 0,0 1 12,12v156a12,12 0,0 1 -12,12H12a12,12 0,0 1 -12,-12V12A12,12 0,0 1 12,0z" />
-    <!-- Intestazione: titolo e pulsante Aggiungi. -->
+    <!-- Intestazione: titolo e «+». -->
     <path
         android:fillColor="#FF1C1B1F"
-        android:pathData="M20,16h60v10H20z" />
+        android:pathData="M16,16h80v10H16z" />
     <path
-        android:fillColor="#FF5B3DF5"
-        android:pathData="M180,14h42a12,12 0,0 1 12,12v0a12,12 0,0 1 -12,12h-42a12,12 0,0 1 -12,-12v0a12,12 0,0 1 12,-12z" />
-    <!-- Tre righe: ciascuna centrata a y=64, 106, 148 (sfondo 46-82, 88-124, 130-166). -->
+        android:fillColor="#FF1C1B1F"
+        android:pathData="M226,14h3v8h8v3h-8v8h-3v-8h-8v-3h8z" />
+    <!-- Tessere su due colonne: x 12-122 e 128-238; righe y 42-96 e 102-156, terza riga tagliata. -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M24,46h202a8,8 0,0 1 8,8v20a8,8 0,0 1 -8,8H24a8,8 0,0 1 -8,-8V54a8,8 0,0 1 8,-8z" />
+        android:fillColor="#FFF4EC8C"
+        android:pathData="M20,42h94a8,8 0,0 1 8,8v38a8,8 0,0 1 -8,8H20a8,8 0,0 1 -8,-8V50a8,8 0,0 1 8,-8z" />
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M24,88h202a8,8 0,0 1 8,8v20a8,8 0,0 1 -8,8H24a8,8 0,0 1 -8,-8V96a8,8 0,0 1 8,-8z" />
+        android:fillColor="#FFD7322C"
+        android:pathData="M136,42h94a8,8 0,0 1 8,8v38a8,8 0,0 1 -8,8h-94a8,8 0,0 1 -8,-8V50a8,8 0,0 1 8,-8z" />
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M24,130h202a8,8 0,0 1 8,8v20a8,8 0,0 1 -8,8H24a8,8 0,0 1 -8,-8v-20a8,8 0,0 1 8,-8z" />
-    <!-- Cerchi con l'iniziale, centro a y=64, 106, 148 e x=38. -->
+        android:fillColor="#FFB7CBA6"
+        android:pathData="M20,102h94a8,8 0,0 1 8,8v38a8,8 0,0 1 -8,8H20a8,8 0,0 1 -8,-8v-38a8,8 0,0 1 8,-8z" />
+    <path
+        android:fillColor="#FF1F3B2A"
+        android:pathData="M136,102h94a8,8 0,0 1 8,8v38a8,8 0,0 1 -8,8h-94a8,8 0,0 1 -8,-8v-38a8,8 0,0 1 8,-8z" />
     <path
         android:fillColor="#FF1E5AA8"
-        android:pathData="M24,64a14,14 0 1,1 28,0a14,14 0 1,1 -28,0z" />
+        android:pathData="M20,162h94a8,8 0,0 1 8,8v10H12v-10a8,8 0,0 1 8,-8z" />
     <path
-        android:fillColor="#FF2E7D32"
-        android:pathData="M24,106a14,14 0 1,1 28,0a14,14 0 1,1 -28,0z" />
+        android:fillColor="#FF57504D"
+        android:pathData="M136,162h94a8,8 0,0 1 8,8v10H128v-10a8,8 0,0 1 8,-8z" />
+    <!-- Barre al posto dei nomi, al centro delle tessere. -->
     <path
-        android:fillColor="#FF8E3B6E"
-        android:pathData="M24,148a14,14 0 1,1 28,0a14,14 0 1,1 -28,0z" />
-    <!-- Barre grigie al posto dei nomi, centrate sulle stesse righe. -->
+        android:fillColor="#FF1C1B1F"
+        android:pathData="M42,65h50v8H42z" />
     <path
-        android:fillColor="#FF79747E"
-        android:pathData="M62,59h120v10H62z" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M158,65h50v8h-50z" />
     <path
-        android:fillColor="#FF79747E"
-        android:pathData="M62,101h96v10H62z" />
+        android:fillColor="#FF1C1B1F"
+        android:pathData="M47,125h40v8H47z" />
     <path
-        android:fillColor="#FF79747E"
-        android:pathData="M62,143h108v10H62z" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M163,125h40v8h-40z" />
 </vector>
