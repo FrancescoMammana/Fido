@@ -4,7 +4,7 @@ App Android per le carte fedeltà. Il widget sulla schermata home mostra tutte l
 
 ## Cosa fa
 
-- **Widget:** griglia scorrevole di tessere colorate, due per riga, nell'ordine scelto da te. Un tocco su una tessera mostra il codice; "+" aggiunge una carta. Tema chiaro e scuro.
+- **Widget:** griglia scorrevole di tessere colorate, due per riga, nell'ordine scelto da te. Un tocco su una tessera mostra il codice; "+" aggiunge una carta. Per eliminare una carta: tocco sulla tessera, poi "Elimina" e conferma. Tema chiaro e scuro.
 - **Ordine delle carte:** nell'app trascini la maniglia ≡ di una carta per spostarla; il widget segue lo stesso ordine. Le carte nuove vanno in fondo.
 - **Colore delle tessere:** automatico per circa 55 catene diffuse in Italia (colori inclusi nell'app, nessun logo, nessuna richiesta in rete), altrimenti da una tavolozza. Puoi sceglierlo tu o prenderlo da una foto della carta, anche dopo, dal pulsante "Colore" della schermata del codice.
 - **Aggiunta con la fotocamera:** legge il codice a barre, il QR o il numero stampato, poi chiede conferma. Nessuna immagine viene salvata.
@@ -62,3 +62,7 @@ Con un emulatore acceso o un telefono collegato (al termine Gradle disinstalla l
 ```
 
 Le scelte tecniche sono in [docs/PIANO.md](docs/PIANO.md).
+
+## Sviluppo
+
+Le specifiche sono in [.claude/FIDELITY_APP.md](.claude/FIDELITY_APP.md). Il lavoro procede per issue, una alla volta ([docs/issues](docs/issues)): Claude Opus le scrive e fa la review, il subagent `sviluppatore` ([.claude/agents](.claude/agents)) scrive il codice. Il metodo completo è in [CLAUDE.md](CLAUDE.md).

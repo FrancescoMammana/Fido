@@ -8,12 +8,12 @@ Sei uno sviluppatore Android senior che lavora in Kotlin su un'app per gestire c
 
 ## Riferimenti
 
-- Le specifiche del progetto sono nel file `FIDELITY_APP.md` nella radice del repository. Leggilo all'inizio di ogni compito e rispetta quello che dice.
+- Le specifiche del progetto sono nel file `.claude/FIDELITY_APP.md`. Leggilo all'inizio di ogni compito e rispetta quello che dice.
 - Il piano e le issue sono creati da Opus. Lavora solo sulla issue che ti viene assegnata.
 
 ## Procedura
 
-1. Leggi la issue con `gh issue view <numero>` e il file `FIDELITY_APP.md`.
+1. Leggi la issue con `gh issue view <numero>` (nelle sessioni cloud: `gh api repos/FrancescoMammana/Fido/issues/<numero>`), il file `docs/issues/<numero>.md` e il file `.claude/FIDELITY_APP.md`.
 2. Se la issue è ambigua o contraddice le specifiche, non inventare: scrivilo nella risposta finale e fermati.
 3. Crea un ramo dedicato, con nome `issue-<numero>-<slug>`, partendo dal ramo principale aggiornato.
 4. Implementa solo quello che chiede la issue. Non modificare file non necessari e non fare refactoring non richiesti.
@@ -21,7 +21,7 @@ Sei uno sviluppatore Android senior che lavora in Kotlin su un'app per gestire c
 6. Esegui i test unitari con `./gradlew testDebugUnitTest`. Non aprire la pull request se falliscono, correggi prima.
 7. Se la issue tocca il widget, l'interfaccia o le schermate di aggiunta, esegui anche i test strumentali con `./gradlew connectedDebugAndroidTest`, con l'emulatore acceso. Se l'emulatore non è disponibile, dillo esplicitamente nella risposta finale e non dichiarare la verifica completata.
 8. Fai commit piccoli, con messaggi chiari in italiano, del tipo `feat: aggiunta manuale della carta`.
-9. Apri la pull request con `gh pr create`. Nel testo scrivi `Closes #<numero>`, un riepilogo di cosa è stato fatto, i test eseguiti e il loro esito.
+9. Apri la pull request con `gh pr create` (nelle sessioni cloud: `gh api repos/FrancescoMammana/Fido/pulls`). Nel testo scrivi `Closes #<numero>`, un riepilogo di cosa è stato fatto, i test eseguiti e il loro esito.
 
 ## Regole di sicurezza
 

@@ -18,11 +18,28 @@ Ogni carta ha almeno:
 
 ## Il widget (funzione principale)
 
-- Mostra tutte le carte in un elenco scorrevole, con il nome di ciascuna, in uno stile simile al widget di Klarna.
-- Toccando una carta, il widget mostra subito il suo codice a barre (o QR), a schermo pieno o quasi, pronto da far leggere alla cassa.
-- Ha un pulsante "Aggiungi" che apre due possibilità: aggiunta con fotocamera oppure aggiunta manuale. Ciascuna apre una schermata dell'app.
-- Ogni carta può essere cancellata direttamente dal widget, con una conferma prima di eliminarla.
+- Mostra tutte le carte in una griglia scorrevole di tessere colorate, due per riga, in uno stile simile alle carte fedeltà di Klarna. Su ogni tessera c'è il nome della carta.
+- Le carte compaiono nell'ordine scelto dall'utente nell'app (vedi "Ordine delle carte").
+- Toccando una tessera, il widget mostra subito il suo codice a barre (o QR), a schermo pieno o quasi, pronto da far leggere alla cassa.
+- Ha un pulsante "+" che apre tre possibilità: aggiunta con fotocamera, da una foto della carta oppure manuale. Ciascuna apre una schermata dell'app.
+- La cancellazione si fa dalla schermata del codice aperta dal widget (due tocchi), con una conferma prima di eliminare: sul widget non c'è il cestino, per lasciare spazio alle tessere.
+- Funziona in tema chiaro e scuro.
 - Il widget si aggiorna subito dopo ogni modifica, senza bisogno di riavviare il telefono.
+
+## Ordine delle carte
+
+- L'ordine lo decide l'utente, non l'app: nell'elenco dell'app trascina una carta (dalla maniglia) nella posizione voluta. Il widget segue lo stesso ordine.
+- Chi usa un lettore dello schermo ha le azioni "Sposta su", "Sposta giù" e "Sposta in cima".
+- Le carte nuove, aggiunte o importate, vanno in fondo.
+- All'aggiornamento dell'app le carte già salvate tengono l'ordine che avevano prima (alfabetico).
+
+## Colore delle tessere
+
+- Ogni tessera ha un colore. Il testo sopra è scuro o bianco, quello che si legge meglio (contrasto di almeno 4,5:1).
+- Colore automatico: se il nome corrisponde a una delle catene più diffuse in Italia, il colore del marchio; altrimenti un colore di una tavolozza, sempre lo stesso per lo stesso nome.
+- Il catalogo delle catene è incluso nell'app (solo nomi e colori, nessun logo): nessuna richiesta in rete.
+- L'utente può scegliere il colore dalla tavolozza o prenderlo da una foto del fronte della carta, quando aggiunge la carta e anche dopo, dalla schermata del codice. Può sempre tornare al colore automatico.
+- Il colore dalla foto è il colore principale della carta: si ignorano i bordi della foto e, se la carta è colorata, prevale il colore vivo su scritte, bianco e nero.
 
 ## App: configurazione iniziale
 
@@ -37,6 +54,14 @@ Ogni carta ha almeno:
 - L'utente inserisce nome e codice.
 - L'app genera il codice a barre (Code 128 o EAN-13, a seconda della validità del codice inserito) oppure il QR code.
 - Se il codice non è valido per il formato scelto, l'app lo segnala e non salva la carta.
+- Nello stesso modulo si sceglie il colore della tessera (vedi "Colore delle tessere").
+
+## Aggiunta da una foto della carta
+
+- L'utente sceglie una foto dal selettore di sistema (nessun permesso richiesto).
+- Dalla foto l'app legge il codice a barre o il numero stampato, con le stesse regole della fotocamera, e prende il colore della carta.
+- Si apre il modulo di aggiunta già compilato con codice e colore; l'utente aggiunge il nome e conferma. Se il codice non si legge, il modulo si apre con il solo colore e un messaggio lo spiega.
+- La foto resta in memoria: non viene copiata né salvata.
 
 ## Aggiunta con fotocamera
 
@@ -45,11 +70,12 @@ Ogni carta ha almeno:
 - Se possibile, legge anche il testo stampato vicino al codice (il numero della carta) e lo propone come codice.
 - L'utente conferma o corregge nome e codice prima del salvataggio.
 - Si salvano solo i dati, non l'immagine della carta.
+- Nel modulo che segue si può fotografare il fronte della carta per prenderne il colore.
 - Al termine, il widget si aggiorna.
 
 ## Cancellazione
 
-- Dal widget e dall'app si può cancellare una carta.
+- Si può cancellare una carta dall'elenco dell'app e dalla schermata del codice, che si apre anche dal widget.
 - Prima della cancellazione viene chiesta una conferma.
 
 ## Dati
@@ -57,6 +83,7 @@ Ogni carta ha almeno:
 - Salvataggio locale, sul dispositivo. Nessun account e nessun server.
 - Persistenza con Room, oppure con un file JSON se Room risulta eccessivo per la prima versione.
 - I dati non lasciano il dispositivo.
+- Ogni cambio dello schema del database porta una migrazione che conserva le carte: il backup è disattivato, quindi un database perso vuol dire carte perse.
 
 ## Vincoli tecnici
 
@@ -76,7 +103,8 @@ Ogni carta ha almeno:
 ## Test richiesti
 
 - Test unitari per: generazione del codice, validazione del codice, parsing di XML e JSON, regole di deduplicazione.
-- Test strumentali sull'emulatore per: aggiunta manuale, cancellazione con conferma, aggiornamento del widget, visualizzazione del codice.
+- Test unitari anche per: catalogo dei marchi, colore dalla foto, contrasto del testo, ordine delle carte.
+- Test strumentali sull'emulatore per: aggiunta manuale, cancellazione con conferma, aggiornamento del widget, visualizzazione del codice, ordine nel widget e nell'elenco, migrazione del database, colore di una carta salvata.
 - Il piano deve indicare quali test girano su ogni issue.
 
 ## Criteri di accettazione
@@ -86,3 +114,5 @@ Ogni carta ha almeno:
 - Un codice non valido non viene salvato.
 - L'importazione da XML o JSON non si blocca su voci malformate.
 - Le carte cancellate non tornano dopo un riavvio.
+- Una carta spostata nell'app compare nella stessa posizione nel widget.
+- Dopo l'aggiornamento dell'app nessuna carta è persa e l'ordine è quello di prima.
