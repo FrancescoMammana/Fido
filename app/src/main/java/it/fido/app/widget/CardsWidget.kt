@@ -31,6 +31,7 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -48,6 +49,8 @@ import it.fido.app.MainActivity
 import it.fido.app.R
 import it.fido.app.domain.Card
 import it.fido.app.domain.TileColors
+import it.fido.app.domain.TileLogos
+import it.fido.app.ui.LogoResources
 import it.fido.app.ui.add.AddChooserActivity
 import it.fido.app.ui.code.CodeActivity
 
@@ -198,14 +201,16 @@ private fun ColumnScope.CardGrid(cards: List<Card>) {
 
 /**
  * Tessera di una carta: colore della carta (salvato, dal catalogo o automatico) e nome al centro.
+ * Con un logo (colore automatico, catena con logo) la tessera è bianca, con il logo sopra e il nome sotto.
  * Il tocco apre il codice. Il margine sta nel contenitore esterno, così la tessera colorata non
  * si allarga nello spazio tra una tessera e l'altra.
  */
 @Composable
 private fun CardTile(card: Card) {
     val context = LocalContext.current
-    val background = Color(TileColors.backgroundOf(card))
-    val text = Color(TileColors.textOf(card))
+    val logo = TileLogos.keyOf(card)?.let(LogoResources::drawableOf)
+    val background = if (logo != null) Color.White else Color(TileColors.backgroundOf(card))
+    val text = if (logo != null) Color(TileColors.DARK_TEXT) else Color(TileColors.textOf(card))
     Box(modifier = GlanceModifier.fillMaxWidth().padding(4.dp)) {
         Box(
             modifier = GlanceModifier
@@ -223,17 +228,43 @@ private fun CardTile(card: Card) {
                 modifier = GlanceModifier.fillMaxWidth().height(TileHeight),
                 colorFilter = ColorFilter.tint(FixedColorProvider(background)),
             )
-            Text(
-                text = card.name,
-                modifier = GlanceModifier.padding(horizontal = 10.dp),
-                style = TextStyle(
-                    color = FixedColorProvider(text),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                ),
-                maxLines = 2,
-            )
+            if (logo != null) {
+                Column(
+                    modifier = GlanceModifier.fillMaxSize().padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(
+                        provider = ImageProvider(logo),
+                        contentDescription = context.getString(R.string.widget_logo_description, card.name),
+                        contentScale = ContentScale.Fit,
+                        modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 12.dp),
+                    )
+                    Text(
+                        text = card.name,
+                        modifier = GlanceModifier.padding(horizontal = 10.dp),
+                        style = TextStyle(
+                            color = FixedColorProvider(text),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        ),
+                        maxLines = 1,
+                    )
+                }
+            } else {
+                Text(
+                    text = card.name,
+                    modifier = GlanceModifier.padding(horizontal = 10.dp),
+                    style = TextStyle(
+                        color = FixedColorProvider(text),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                    ),
+                    maxLines = 2,
+                )
+            }
         }
     }
 }
