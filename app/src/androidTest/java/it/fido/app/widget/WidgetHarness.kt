@@ -12,6 +12,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import it.fido.app.TEST_WIDGET_HOST_ID
 import it.fido.app.shellCommand
+import it.fido.app.shellOutput
 
 /**
  * Colloca il widget delle carte in un host vero: un [AppWidgetHost] con una [android.appwidget.AppWidgetHostView]
@@ -84,11 +85,16 @@ class WidgetHarness {
         try {
             val id = host.allocateAppWidgetId()
             // Il permesso va al pacchetto che ospita il widget (l'app), come da issue 16.
-            if (!adopted) shellCommand("cmd appwidget grantbind --package ${context.packageName} --user current")
+            val grant = if (adopted) "" else shellCommand("cmd appwidget grantbind --package ${context.packageName} --user current")
             val provider = ComponentName(context, CardsWidgetReceiver::class.java)
             if (!appWidgetManager.bindAppWidgetIdIfAllowed(id, provider)) {
+                // Diagnostica (issue 16): uscita del comando di concessione e i comandi appwidget disponibili.
+                val help = shellOutput("cmd appwidget help").take(DIAGNOSTIC_CHARS)
                 host.deleteAppWidgetId(id)
-                throw AssertionError("Collegamento del widget non consentito")
+                throw AssertionError(
+                    "Collegamento del widget non consentito. grantbind: '${grant.trim()}'. " +
+                        "Comandi appwidget: '$help'. Pacchetto: ${context.packageName}, provider: $provider",
+                )
             }
             return id
         } finally {
@@ -110,5 +116,6 @@ class WidgetHarness {
         const val WIDGET_WIDTH_DP = 300
         const val WIDGET_HEIGHT_DP = 260
         const val TOP_MARGIN_DP = 32
+        const val DIAGNOSTIC_CHARS = 400
     }
 }

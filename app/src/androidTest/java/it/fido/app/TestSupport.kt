@@ -29,10 +29,15 @@ private val SHELL_ERROR = Regex("Exception|Error|Failure|Unknown|Denied|not foun
  * non essere terminato quando il test prosegue. Se l'uscita contiene un errore, il test fallisce con quel messaggio.
  */
 fun shellCommand(command: String): String {
-    val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-    val output = ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.bufferedReader().readText() }
+    val output = shellOutput(command)
     check(!SHELL_ERROR.containsMatchIn(output)) { "Comando '$command' fallito: ${output.trim()}" }
     return output
+}
+
+/** Come [shellCommand], ma senza controllare l'uscita: serve per la diagnostica dei test. */
+fun shellOutput(command: String): String {
+    val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+    return ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.bufferedReader().readText() }
 }
 
 /** Id dell'host di prova del widget: diverso da quello dell'app, che non ne usa. */
