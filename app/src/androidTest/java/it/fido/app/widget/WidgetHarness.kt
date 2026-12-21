@@ -83,7 +83,15 @@ class WidgetHarness {
         if (adopted) automation.adoptShellPermissionIdentity(BIND_APPWIDGET)
         try {
             val id = host.allocateAppWidgetId()
-            if (!adopted) shellCommand("appwidget grantbind --package ${context.packageName} --user current")
+            if (!adopted) {
+                // Il collegamento lo chiede il processo di test, che ha un pacchetto suo: il permesso va a quello.
+                // Si concede anche all'app, come indicato per il widget.
+                val callerPackage = instrumentation.context.packageName
+                shellCommand("appwidget grantbind --package ${context.packageName} --user current")
+                if (callerPackage != context.packageName) {
+                    shellCommand("appwidget grantbind --package $callerPackage --user current")
+                }
+            }
             val provider = ComponentName(context, CardsWidgetReceiver::class.java)
             if (!appWidgetManager.bindAppWidgetIdIfAllowed(id, provider)) {
                 host.deleteAppWidgetId(id)
