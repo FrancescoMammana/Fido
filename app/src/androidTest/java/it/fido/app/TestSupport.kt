@@ -1,5 +1,6 @@
 package it.fido.app
 
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.lifecycle.Lifecycle
@@ -18,6 +19,26 @@ import kotlinx.coroutines.runBlocking
 
 const val TEST_TIMEOUT_MS = 15_000L
 const val TEST_POLL_MS = 100L
+
+/** Parole che nell'uscita di un comando di shell indicano un errore (comando assente, uso sbagliato, rifiuto). */
+private val SHELL_ERROR = Regex("Exception|Error|Failure|Unknown|Denied|not found|Usage", RegexOption.IGNORE_CASE)
+
+/**
+ * Esegue un comando di shell con i permessi della shell e ne restituisce tutta l'uscita.
+ * La lettura va fino in fondo e il [ParcelFileDescriptor] viene chiuso: senza, il comando può
+ * non essere terminato quando il test prosegue. Se l'uscita contiene un errore, il test fallisce con quel messaggio.
+ */
+fun shellCommand(command: String): String {
+    val output = shellOutput(command)
+    check(!SHELL_ERROR.containsMatchIn(output)) { "Comando '$command' fallito: ${output.trim()}" }
+    return output
+}
+
+/** Come [shellCommand], ma senza controllare l'uscita: serve per la diagnostica dei test. */
+fun shellOutput(command: String): String {
+    val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+    return ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.bufferedReader().readText() }
+}
 
 /** Id dell'host di prova del widget: diverso da quello dell'app, che non ne usa. */
 const val TEST_WIDGET_HOST_ID = 7103
