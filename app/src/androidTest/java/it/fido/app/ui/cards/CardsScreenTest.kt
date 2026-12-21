@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,6 +27,7 @@ import org.junit.Test
  * Schermata principale senza ViewModel: lo stato viene passato direttamente, così lo stato
  * vuoto non dipende dalle carte presenti sull'emulatore.
  */
+@OptIn(ExperimentalTestApi::class)
 class CardsScreenTest {
 
     @get:Rule
