@@ -31,9 +31,11 @@ jobs:
           java-version: 21
           cache: gradle
 
-      # Scarica le librerie e compila prima dei test; ritenta solo se un download non riesce per la rete.
+      # Scarica le librerie, compila e prepara l'analisi di lint (modelli, classpath e strumenti) prima dei
+      # test; ritenta solo se un download non riesce per la rete. L'analisi non giudica: il giudizio è in
+      # lintDebug, che resta senza tentativi.
       - name: Preparazione (download e compilazione)
-        run: bash strumenti/gradle-con-tentativi.sh compileDebugUnitTestKotlin
+        run: bash strumenti/gradle-con-tentativi.sh compileDebugUnitTestKotlin lintAnalyzeDebug lintAnalyzeDebugUnitTest lintAnalyzeDebugAndroidTest
 
       - name: Test unitari
         run: bash ./gradlew testDebugUnitTest
