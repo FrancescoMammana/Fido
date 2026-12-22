@@ -61,9 +61,3 @@ Con un emulatore acceso o un telefono collegato (al termine Gradle disinstalla l
 ```powershell
 .\gradlew.bat connectedDebugAndroidTest
 ```
-
-Le scelte tecniche sono in [docs/PIANO.md](docs/PIANO.md).
-
-## Sviluppo
-
-Le specifiche sono in [.claude/FIDELITY_APP.md](.claude/FIDELITY_APP.md). Il lavoro procede per issue, una alla volta ([docs/issues](docs/issues)): Claude Opus le scrive e fa la review, il subagent `sviluppatore` ([.claude/agents](.claude/agents)) scrive il codice. Il metodo completo è in [CLAUDE.md](CLAUDE.md).
