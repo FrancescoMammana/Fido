@@ -95,6 +95,27 @@ class CardImportAppearanceTest {
     }
 
     @Test
+    fun colorInsideBarcodeBelongsToTheCodeNotTheCard() {
+        val result = parse("""[{"name":"X","barcode":{"value":"AB-123","color":"#000000"}}]""")
+
+        assertEquals(listOf("X"), result.entries.map { it.name })
+        assertEquals(listOf("AB-123"), result.entries.map { it.code })
+        assertNull(result.entries.single().color)
+        assertTrue(result.problems.isEmpty())
+    }
+
+    @Test
+    fun colorAndLogoInsideMerchantAreIgnoredForTheCard() {
+        val result = parse("""[{"merchant":{"name":"Coop","color":"#000000","logo":"conad"},"code":"AB-1"}]""")
+
+        val card = result.entries.single()
+        assertEquals("Coop", card.name)
+        assertNull(card.color)
+        assertEquals(LogoChoice.Automatic, card.logo)
+        assertTrue(result.problems.isEmpty())
+    }
+
+    @Test
     fun otherAppsFilesStillWork() {
         val result = parse(
             """{"loyaltyCards":[{"merchant":{"name":"Coop"},"barcode":{"value":"AB-5","format":"CODE128"}}]}""",

@@ -44,7 +44,7 @@ internal class CardExtractor {
                 }
                 visitChildren(node)
             }
-            code != null -> addCard(name, code, pickFormat(fields), pickColor(fields), pickLogo(fields))
+            code != null -> addCard(name, code, pickFormat(fields), pickColor(directFields(node)), pickLogo(directFields(node)))
             name != null && !isContainer(node) -> addProblem(ImportReason.MISSING_CODE, name)
             else -> visitChildren(node)
         }
@@ -145,6 +145,13 @@ internal fun parseTileColor(raw: String): Int? {
     if (!hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
     return hex.toLong(16).toInt()
 }
+
+/**
+ * Solo i figli scalari diretti della carta (attributi ed elementi XML compresi). Colore o logo di un
+ * campo annidato, come `barcode` o `merchant`, appartengono a quel campo e non alla carta.
+ */
+private fun directFields(node: ImportNode): List<Pair<String, String>> =
+    node.children.mapNotNull { child -> child.scalar()?.let { child.key to it } }
 
 private fun pickColor(fields: List<Pair<String, String>>): Int? =
     pick(fields, ImportKeys.COLOR)?.let(::parseTileColor)

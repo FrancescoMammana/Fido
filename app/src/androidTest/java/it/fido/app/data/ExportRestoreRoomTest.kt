@@ -51,12 +51,15 @@ class ExportRestoreRoomTest {
         val repo = repository()
         repo.add("Esselunga", "4006381333931", null)
         repo.add("Zeri iniziali", "000123", CodeFormat.CODE_128)
-        repo.add("Code 128 lungo", "4006381333931", CodeFormat.CODE_128, color = 0xFF112233.toInt())
+        repo.add("Code 128 lungo", "4006381333948", CodeFormat.CODE_128, color = 0xFF112233.toInt())
         val conad = (repo.add("Conad", "AB-7", CodeFormat.CODE_128) as it.fido.app.data.AddResult.Added).card
         repo.updateAppearance(conad.id, "Conad", 0xFF0A7D3B.toInt(), LogoChoice.Chain("conad"))
         val senzaLogo = (repo.add("Senza logo", "AB-8", CodeFormat.CODE_128) as it.fido.app.data.AddResult.Added).card
         repo.updateAppearance(senzaLogo.id, "Senza logo", null, LogoChoice.None)
         val before = repo.cards.first()
+        assertEquals(5, before.size)
+        assertEquals(CodeFormat.EAN_13, before.first { it.name == "Esselunga" }.format)
+        assertEquals(CodeFormat.CODE_128, before.first { it.name == "Code 128 lungo" }.format)
         val json = CardExporter.toJson(before)
 
         before.forEach { repo.delete(it.id) }
@@ -64,9 +67,12 @@ class ExportRestoreRoomTest {
 
         val summary = CardImporter(repo).importText(json)
 
-        assertEquals(before.size, summary.added)
+        assertEquals(5, summary.added)
         assertTrue(summary.problems.isEmpty())
-        assertEquals(before.map(::identity), repo.cards.first().map(::identity))
+        val restored = repo.cards.first()
+        assertEquals(before.map(::identity), restored.map(::identity))
+        assertEquals(CodeFormat.EAN_13, restored.first { it.name == "Esselunga" }.format)
+        assertEquals(CodeFormat.CODE_128, restored.first { it.name == "Code 128 lungo" }.format)
     }
 
     private fun identity(card: Card) = listOf(card.name, card.code, card.format, card.color, card.logo)
