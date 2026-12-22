@@ -17,6 +17,7 @@ import it.fido.app.TEST_TIMEOUT_MS
 import it.fido.app.TestCards
 import it.fido.app.appRepository
 import it.fido.app.domain.Card
+import it.fido.app.domain.LogoChoice
 import it.fido.app.domain.TileColors
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -200,9 +201,20 @@ class CardsWidgetTest {
         val logo = context.getString(R.string.widget_logo_description, "Esselunga")
         waitForDescription(logo)
 
-        runBlocking { appRepository().setColor(card.id, TileColors.PALETTE[0]) }
+        runBlocking { appRepository().updateAppearance(card.id, card.name, TileColors.PALETTE[0], LogoChoice.Automatic) }
 
         waitForGoneDescription(logo)
+    }
+
+    // --- logo scelto: si vede con qualunque nome, e il widget dice il nome della catena del logo ---
+
+    @Test
+    fun chosenLogoShowsItsChainWhateverTheNameOfTheCard() {
+        val card = addCard("Carta mia")
+        runBlocking { appRepository().updateAppearance(card.id, card.name, TileColors.PALETTE[0], LogoChoice.Chain("esselunga")) }
+
+        // Il nome della carta non è di una catena, ma il logo scelto vince; la descrizione è quella della catena.
+        waitForDescription(context.getString(R.string.widget_logo_description, "Esselunga"))
     }
 
     // --- helper ---

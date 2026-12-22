@@ -319,4 +319,76 @@ class AddCardViewModelTest {
         assertNull(restored.input.color)
         assertEquals(0xFF2E6A55.toInt(), restored.photoColor)
     }
+
+    // --- colore dalla foto: solo una proposta ---
+
+    @Test
+    fun photoColorWithKnownChainIsSavedAsAutomaticSoTheLogoShows() = vmTest {
+        val fixture = Fixture(this, validEan.copy(color = 0xFF2E6A55.toInt()))
+
+        fixture.viewModel.save()
+        advanceUntilIdle()
+
+        assertNull(fixture.dao.rows.single().color)
+    }
+
+    @Test
+    fun photoColorWithUnknownNameIsSaved() = vmTest {
+        val photo = 0xFF2E6A55.toInt()
+        val fixture = Fixture(this, validEan.copy(name = "Palestra Sole", color = photo))
+
+        fixture.viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(photo, fixture.dao.rows.single().color)
+    }
+
+    @Test
+    fun photoColorFollowsTheNameTypedAfterTheCapture() = vmTest {
+        val photo = 0xFF2E6A55.toInt()
+        val fixture = Fixture(this, validEan.copy(name = "", color = photo))
+
+        fixture.viewModel.onNameChange("Esselunga")
+        assertNull(AddCardForm.colorToSave(fixture.viewModel.state.value.input.name, photo, photo, false))
+        fixture.viewModel.save()
+        advanceUntilIdle()
+
+        assertNull(fixture.dao.rows.single().color)
+    }
+
+    @Test
+    fun colorTouchedByTheUserWinsOverTheLogo() = vmTest {
+        val photo = 0xFF2E6A55.toInt()
+        val fixture = Fixture(this, validEan.copy(color = photo))
+
+        fixture.viewModel.onColorChange(photo)
+        fixture.viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(photo, fixture.dao.rows.single().color)
+    }
+
+    @Test
+    fun photoTakenInTheFormWinsOverTheLogo() = vmTest {
+        val photo = 0xFF2E6A55.toInt()
+        val fixture = Fixture(this, validEan)
+
+        fixture.viewModel.onPhotoColor(photo)
+        fixture.viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(photo, fixture.dao.rows.single().color)
+    }
+
+    @Test
+    fun colorChoiceSurvivesProcessDeath() = vmTest {
+        val photo = 0xFF2E6A55.toInt()
+        val handle = SavedStateHandle()
+        val first = Fixture(this, validEan.copy(color = photo), handle)
+        first.viewModel.onColorChange(photo)
+
+        val restored = AddCardViewModel.initialState(validEan.copy(color = photo), handle)
+
+        assertTrue(restored.colorChosen)
+    }
 }

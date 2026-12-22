@@ -1,7 +1,9 @@
 package it.fido.app.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TileLogosTest {
@@ -67,5 +69,48 @@ class TileLogosTest {
         val card = Card(id = 1, name = "Esselunga", code = "4006381333931", format = CodeFormat.EAN_13)
         assertEquals("esselunga", TileLogos.keyOf(card))
         assertNull(TileLogos.keyOf(card.copy(color = 0xFF123456.toInt())))
+    }
+
+    @Test
+    fun chosenLogoShowsWithAnyNameAndColor() {
+        assertEquals("coop", TileLogos.keyOf("Palestra Sole", null, LogoChoice.Chain("coop")))
+        assertEquals("coop", TileLogos.keyOf("Spesa mamma", 0xFF123456.toInt(), LogoChoice.Chain("coop")))
+        assertEquals("coop", TileLogos.keyOf("Esselunga", null, LogoChoice.Chain("coop")))
+    }
+
+    @Test
+    fun noLogoHidesTheLogoOfARecognisedChain() {
+        assertNull(TileLogos.keyOf("Esselunga", null, LogoChoice.None))
+        assertNull(TileLogos.keyOf("Esselunga", 0xFF123456.toInt(), LogoChoice.None))
+    }
+
+    @Test
+    fun automaticChoiceKeepsTheOldRules() {
+        assertEquals("esselunga", TileLogos.keyOf("Esselunga", null, LogoChoice.Automatic))
+        assertNull(TileLogos.keyOf("Esselunga", 0xFF123456.toInt(), LogoChoice.Automatic))
+    }
+
+    @Test
+    fun cardOverloadUsesTheChosenLogo() {
+        val card = Card(id = 1, name = "Carta mia", code = "4006381333931", format = CodeFormat.EAN_13, logo = LogoChoice.Chain("esselunga"))
+        assertEquals("esselunga", TileLogos.keyOf(card))
+        assertNull(TileLogos.keyOf(card.copy(logo = LogoChoice.None)))
+    }
+
+    @Test
+    fun automaticLogoHiddenByAColorIsDetected() {
+        // «CHE 48» con colore salvato da una foto: il logo automatico c'è ma non si vede.
+        assertTrue(TileLogos.hiddenByColor("CHE 48", 0xFF123456.toInt()))
+        assertFalse(TileLogos.hiddenByColor("CHE 48", null))
+        assertFalse(TileLogos.hiddenByColor("Palestra Sole", 0xFF123456.toInt()))
+        assertFalse(TileLogos.hiddenByColor("CHE 48", 0xFF123456.toInt(), LogoChoice.Chain("che_48")))
+        assertFalse(TileLogos.hiddenByColor("CHE 48", 0xFF123456.toInt(), LogoChoice.None))
+    }
+
+    @Test
+    fun automaticBrandNameOnlyForChainsWithALogo() {
+        assertEquals("CHE 48", TileLogos.automaticBrandName("CHE 48"))
+        assertEquals("Esselunga", TileLogos.automaticBrandName("Carta Esselunga"))
+        assertNull(TileLogos.automaticBrandName("Palestra Sole"))
     }
 }

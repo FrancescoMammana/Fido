@@ -115,4 +115,48 @@ class BrandCatalogTest {
     fun unknownLogoKeyHasNoResource() {
         assertNull(LogoResources.drawableOf("nessuno"))
     }
+
+    @Test
+    fun denStoreNamesAreDeN() {
+        assertEquals("DeN", brandOf("DeN Store"))
+        assertEquals("DeN", brandOf("DenStore"))
+        assertEquals("DeN", brandOf("den store Milano"))
+        assertNull(brandOf("Denim"))
+    }
+
+    @Test
+    fun lotteryNameIsTheLotteryOfReceipts() {
+        assertEquals("Lotteria degli Scontrini", brandOf("Lotteria"))
+    }
+
+    @Test
+    fun brandIsFoundFromItsLogoKey() {
+        assertEquals("Esselunga", BrandCatalog.brandForLogo("esselunga")?.name)
+        assertEquals("DeN", BrandCatalog.brandForLogo("den")?.name)
+        assertNull(BrandCatalog.brandForLogo("chiave_inventata"))
+    }
+
+    @Test
+    fun searchWithoutTextListsEveryChainWithALogoInAlphabeticalOrder() {
+        val names = BrandCatalog.search("").map { it.name }
+
+        assertEquals(BrandCatalog.BRANDS.size, names.size)
+        assertEquals(names.sortedBy { BrandCatalog.normalize(it) }, names)
+        assertTrue(BrandCatalog.search("   ").size == names.size)
+    }
+
+    @Test
+    fun searchFindsPartialNamesAndAliases() {
+        assertEquals(listOf("Esselunga"), BrandCatalog.search("esse").map { it.name })
+        assertEquals(listOf("Esselunga"), BrandCatalog.search("fidaty").map { it.name })
+        assertEquals(listOf("Acqua & Sapone"), BrandCatalog.search("acqua e sapone").map { it.name })
+        assertTrue(BrandCatalog.search("Tigot").any { it.name == "Tigotà" })
+        assertTrue(BrandCatalog.search("ikea").any { it.name == "IKEA" })
+        assertTrue(BrandCatalog.search("zzzz-nessuna").isEmpty())
+    }
+
+    @Test
+    fun everyChainInTheSearchHasALogo() {
+        assertTrue(BrandCatalog.search("").all { it.logo != null })
+    }
 }

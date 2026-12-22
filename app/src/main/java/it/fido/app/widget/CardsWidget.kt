@@ -209,10 +209,11 @@ private fun ColumnScope.CardGrid(cards: List<Card>) {
 @Composable
 private fun CardTile(card: Card) {
     val context = LocalContext.current
-    val logo = TileLogos.keyOf(card)?.let(LogoResources::drawableOf)
+    val logoKey = TileLogos.keyOf(card)
+    val logo = logoKey?.let(LogoResources::drawableOf)
     val text = if (logo != null) Color(TileColors.DARK_TEXT) else Color(TileColors.textOf(card))
-    // Il logo è della catena: la descrizione usa il nome del negozio riconosciuto, non quello della carta.
-    val brandName = BrandCatalog.match(card.name)?.name ?: card.name
+    // Il logo è della catena che si vede: la descrizione usa il nome di quella, non quello della carta.
+    val brandName = logoKey?.let { BrandCatalog.brandForLogo(it)?.name } ?: card.name
     Box(modifier = GlanceModifier.fillMaxWidth().padding(4.dp)) {
         Box(
             modifier = GlanceModifier

@@ -70,6 +70,8 @@ internal data class AddCardUiState(
     val preview: PreviewResult? = null,
     /** Colore letto da una foto della carta, proposto tra le scelte. */
     val photoColor: Int? = null,
+    /** Vero se l'utente ha scelto un colore; il colore della foto all'inizio è solo una proposta. */
+    val colorChosen: Boolean = false,
     /** Area disponibile per l'anteprima, misurata dalla schermata. */
     val previewArea: PreviewArea = PreviewArea.DEFAULT,
 )
@@ -166,14 +168,14 @@ internal class AddCardViewModel(
         _state.update { if (it.previewArea == area) it else it.copy(previewArea = area) }
     }
 
-    /** Colore della tessera scelto; `null` torna all'automatico. */
+    /** Colore della tessera scelto dall'utente; `null` torna all'automatico. */
     fun onColorChange(color: Int?) {
-        edit { it.copy(input = it.input.copy(color = color)) }
+        edit { it.copy(input = it.input.copy(color = color), colorChosen = true) }
     }
 
-    /** Colore letto da una foto: diventa una scelta e viene scelto. */
+    /** Colore letto da una foto nel modulo: diventa una scelta dell'utente. */
     fun onPhotoColor(color: Int) {
-        edit { it.copy(input = it.input.copy(color = color), photoColor = color) }
+        edit { it.copy(input = it.input.copy(color = color), photoColor = color, colorChosen = true) }
     }
 
     /** Aggiorna lo stato e copia nel [handle] nome, codice, formato e colori. */
@@ -186,6 +188,7 @@ internal class AddCardViewModel(
         handle[KEY_FORMAT] = input.format?.name
         handle[KEY_COLOR] = input.color
         handle[KEY_PHOTO_COLOR] = state.photoColor
+        handle[KEY_COLOR_CHOSEN] = state.colorChosen
     }
 
     fun onNameFocusLost() {
@@ -212,9 +215,10 @@ internal class AddCardViewModel(
         // Stato «in salvataggio» impostato subito, sul main thread: il secondo tocco lo trova già.
         _state.update { it.copy(submitAttempted = true, saving = true, saveFailed = false, duplicateName = null) }
         val input = current.input
+        val color = AddCardForm.colorToSave(input.name, input.color, current.photoColor, current.colorChosen)
         saveScope.launch {
             val outcome: AddResult? = try {
-                repository.add(input.name, input.code, input.format, input.color)
+                repository.add(input.name, input.code, input.format, color)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -244,6 +248,7 @@ internal class AddCardViewModel(
         private const val KEY_FORMAT = "format"
         private const val KEY_COLOR = "color"
         private const val KEY_PHOTO_COLOR = "photo_color"
+        private const val KEY_COLOR_CHOSEN = "color_chosen"
 
         /** Stato iniziale: i valori salvati prevalgono su quelli dell'intent. */
         internal fun initialState(initial: AddCardInput, handle: SavedStateHandle): AddCardUiState {
@@ -257,10 +262,16 @@ internal class AddCardViewModel(
             // Il colore arrivato con l'intent viene da una foto: è anche la scelta «Dalla foto».
             val color = if (handle.contains(KEY_COLOR)) handle.get<Int>(KEY_COLOR) else initial.color
             val photoColor = if (handle.contains(KEY_PHOTO_COLOR)) handle.get<Int>(KEY_PHOTO_COLOR) else initial.color
+            val colorChosen = handle.get<Boolean>(KEY_COLOR_CHOSEN) == true
             val input = AddCardInput(name = name, code = code, format = format, color = color)
             // Il formato letto dalla fotocamera resta tra le scelte anche se l'utente ne aveva scelto un altro.
             val choices = (AddCardForm.formatChoices(initial.format) + AddCardForm.formatChoices(format)).distinct()
-            return AddCardUiState(input = input, formatChoices = choices, photoColor = photoColor)
+            return AddCardUiState(
+                input = input,
+                formatChoices = choices,
+                photoColor = photoColor,
+                colorChosen = colorChosen,
+            )
         }
 
         /** Anteprima solo per un codice valido: niente da disegnare altrimenti. */

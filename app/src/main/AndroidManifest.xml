@@ -91,9 +91,9 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Fido.Dialog" />
 
-        <!-- Colore di una carta già salvata: avviato dalla schermata del codice, nello stesso task. -->
+        <!-- Modifica di una carta già salvata (nome, logo, colore): avviata dalla schermata del codice, nello stesso task. -->
         <activity
-            android:name=".ui.color.CardColorActivity"
+            android:name=".ui.edit.CardEditActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""

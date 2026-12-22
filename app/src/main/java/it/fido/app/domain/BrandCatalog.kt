@@ -94,13 +94,13 @@ object BrandCatalog {
         Brand("Arcaplanet", listOf("arcaplanet"), 0xFF007A3D.toInt(), logo = "arcaplanet"),
         Brand("Isola dei Tesori", listOf("isola dei tesori"), 0xFF0071BC.toInt(), logo = "isola_dei_tesori"),
         Brand("CHE 48", listOf("che 48", "che48"), 0xFFBBCB25.toInt(), logo = "che_48"),
-        Brand("DeN", listOf("den"), 0xFF2A2D35.toInt(), logo = "den"),
+        Brand("DeN", listOf("den", "den store", "denstore"), 0xFF2A2D35.toInt(), logo = "den"),
         Brand("Quartieri", listOf("quartieri"), 0xFF1D1B1C.toInt(), logo = "quartieri"),
 
         // Viaggi, ristorazione, programmi a punti.
         Brand("Trenitalia", listOf("trenitalia", "cartafreccia", "carta freccia"), 0xFF00775D.toInt(), logo = "trenitalia"),
         Brand("MilleMiglia", listOf("millemiglia", "mille miglia", "alitalia"), 0xFF006643.toInt(), logo = "millemiglia"),
-        Brand("Lotteria degli Scontrini", listOf("lotteria degli scontrini", "lotteria scontrini"), 0xFF7E63AF.toInt(), logo = "lotteria_scontrini"),
+        Brand("Lotteria degli Scontrini", listOf("lotteria", "lotteria degli scontrini", "lotteria scontrini"), 0xFF7E63AF.toInt(), logo = "lotteria_scontrini"),
         Brand("La Piadineria", listOf("piadineria", "la piadineria"), 0xFFC8102E.toInt(), logo = "la_piadineria"),
         Brand("Pollo & Friends", listOf("pollo friends", "pollo e friends", "pollo and friends"), 0xFF73121F.toInt(), logo = "pollo_and_friends"),
 
@@ -121,6 +121,23 @@ object BrandCatalog {
         .flatMap { brand -> brand.aliases.map { Entry(brand, normalize(it)) } }
         .filter { it.alias.isNotEmpty() }
         .sortedByDescending { it.alias.length }
+
+    /** Il negozio con il logo [key], o `null`. */
+    fun brandForLogo(key: String): Brand? = BRANDS.firstOrNull { it.logo == key }
+
+    /**
+     * Catene con logo, in ordine alfabetico, per la schermata di scelta. [query] cerca nel nome e negli
+     * alias con la stessa normalizzazione del riconoscimento, anche a parte di parola; vuota vuol dire tutte.
+     */
+    fun search(query: String): List<Brand> {
+        val wanted = normalize(query)
+        return BRANDS
+            .filter { it.logo != null }
+            .filter { brand ->
+                wanted.isEmpty() || (listOf(brand.name) + brand.aliases).any { normalize(it).contains(wanted) }
+            }
+            .sortedBy { normalize(it.name) }
+    }
 
     /** Il negozio del nome di una carta, o `null` se non è nel catalogo. */
     fun match(cardName: String): Brand? {

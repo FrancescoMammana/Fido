@@ -1,5 +1,6 @@
 package it.fido.app.data
 
+import it.fido.app.domain.LogoChoice
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -83,11 +84,11 @@ class CardRepositoryOrderTest {
         assertEquals(red, repo.get(added.card.id)?.color)
         changes = 0
 
-        assertTrue(repo.setColor(added.card.id, null))
+        assertTrue(repo.updateAppearance(added.card.id, "Palestra", null, LogoChoice.Automatic))
         assertNull(repo.get(added.card.id)?.color)
         assertEquals(1, changes)
 
-        assertFalse(repo.setColor(999L, red))
+        assertFalse(repo.updateAppearance(999L, "Palestra", red, LogoChoice.Automatic))
         assertEquals(1, changes)
     }
 

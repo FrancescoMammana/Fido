@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import it.fido.app.R
+import it.fido.app.domain.LogoChoice
 import it.fido.app.domain.TileColors
 import it.fido.app.domain.TileLogos
 import it.fido.app.ui.LogoResources
@@ -75,12 +76,14 @@ internal const val TAG_COLOR_PICK_PHOTO = "colore_scegli_foto"
 internal fun colorTag(color: Int): String = "colore_${Integer.toHexString(color)}"
 
 /**
- * Scelta del colore della tessera: anteprima con il nome, «Automatico» (catalogo o tavolozza),
- * il colore preso da una foto se c'è, la tavolozza e i due modi di prendere il colore da una foto.
+ * Scelta del colore della tessera: anteprima con il nome (se [showPreview]), «Automatico» (catalogo o
+ * tavolozza), il colore preso da una foto se c'è, la tavolozza e i due modi di prendere il colore da una foto.
  *
  * @param selected colore scelto, `null` per l'automatico.
  * @param photoColor colore letto dall'ultima foto, mostrato come prima voce dopo «Automatico».
  * @param onPhotoColor riceve il colore letto da una foto; la voce va anche scelta.
+ * @param logo logo scelto, per l'anteprima: come nel widget.
+ * @param showPreview `false` se la schermata mostra già l'anteprima altrove (vedi [TilePreview]).
  */
 @Composable
 internal fun TileColorPicker(
@@ -90,72 +93,16 @@ internal fun TileColorPicker(
     onSelect: (Int?) -> Unit,
     onPhotoColor: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    logo: LogoChoice = LogoChoice.Automatic,
+    showPreview: Boolean = true,
 ) {
-    val background = TileColors.backgroundOf(name, selected)
-    val text = TileColors.textOf(name, selected)
     val photo = rememberPhotoColorLaunchers(onColor = onPhotoColor)
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = stringResource(R.string.color_label), style = MaterialTheme.typography.titleSmall)
-
-        // Anteprima: come la tessera del widget.
-        val previewDescription = stringResource(R.string.color_preview_description, name.ifBlank { "?" })
-        val logoKey = TileLogos.keyOf(name, selected)
-        val logo = logoKey?.let(LogoResources::drawableOf)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(96.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(if (logo != null) Color.White else Color(background))
-                .then(
-                    if (logo != null) {
-                        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-                    } else {
-                        Modifier
-                    },
-                )
-                .semantics { contentDescription = previewDescription }
-                .testTag(TAG_COLOR_PREVIEW),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (logo != null) {
-                // Con colore automatico e logo: come il widget, logo sopra e nome sotto.
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Image(
-                        painter = painterResource(logo),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp),
-                    )
-                    Text(
-                        text = name,
-                        color = Color(TileColors.DARK_TEXT),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-            } else {
-                Text(
-                    text = name.ifBlank { stringResource(R.string.color_preview_placeholder) },
-                    color = Color(text),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
+        if (showPreview) {
+            TilePreview(name = name, selected = selected, logo = logo)
         }
+        Text(text = stringResource(R.string.color_label), style = MaterialTheme.typography.titleSmall)
 
         Row(
             modifier = Modifier
@@ -215,6 +162,78 @@ internal fun TileColorPicker(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/**
+ * Anteprima della tessera, come quella del widget: con il logo mostrato (sopra, con il nome sotto) oppure
+ * con il colore e il nome. Le regole di logo e colore sono quelle di [TileLogos] e [TileColors].
+ */
+@Composable
+internal fun TilePreview(
+    name: String,
+    selected: Int?,
+    modifier: Modifier = Modifier,
+    logo: LogoChoice = LogoChoice.Automatic,
+) {
+    val background = TileColors.backgroundOf(name, selected)
+    val text = TileColors.textOf(name, selected)
+    val previewDescription = stringResource(R.string.color_preview_description, name.ifBlank { "?" })
+    val logoKey = TileLogos.keyOf(name, selected, logo)
+    val logoRes = logoKey?.let(LogoResources::drawableOf)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(96.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (logoRes != null) Color.White else Color(background))
+            .then(
+                if (logoRes != null) {
+                    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                } else {
+                    Modifier
+                },
+            )
+            .semantics { contentDescription = previewDescription }
+            .testTag(TAG_COLOR_PREVIEW),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (logoRes != null) {
+            // Con il logo: logo sopra e nome sotto, come il widget.
+            Column(
+                modifier = Modifier.fillMaxSize().padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Image(
+                    painter = painterResource(logoRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp),
+                )
+                Text(
+                    text = name,
+                    color = Color(TileColors.DARK_TEXT),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+        } else {
+            Text(
+                text = name.ifBlank { stringResource(R.string.color_preview_placeholder) },
+                color = Color(text),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
     }
 }
 

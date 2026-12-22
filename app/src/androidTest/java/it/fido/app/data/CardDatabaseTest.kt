@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import it.fido.app.domain.CodeFormat
+import it.fido.app.domain.LogoChoice
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -89,7 +90,7 @@ class CardDatabaseTest {
         createVersionOne(name, listOf("zeta" to "Z1", "Alfa" to "A1", "beta" to "B1", "alfa" to "A2"))
 
         val db = Room.databaseBuilder(context, FidoDatabase::class.java, name)
-            .addMigrations(FidoDatabase.MIGRATION_1_2)
+            .addMigrations(*FidoDatabase.MIGRATIONS)
             .build()
             .also { openedDatabases += it }
         val repo = CardRepository(db.cardDao())
@@ -103,6 +104,70 @@ class CardDatabaseTest {
         // Una carta nuova va in fondo.
         runBlocking { repo.add("Nuova", "N1", CodeFormat.CODE_128) }
         assertEquals("Nuova", runBlocking { repo.cards.first() }.last().name)
+    }
+
+    // --- migrazione dalla versione 2: il logo resta automatico, nessuna carta persa ---
+
+    @Test
+    fun migrationFromVersionTwoKeepsCardsAndTheirAutomaticLogo() {
+        val name = "fido-test-migration-2.db"
+        createVersionTwo(name, listOf("Esselunga" to "V1", "Spesa" to "V2"))
+
+        val db = Room.databaseBuilder(context, FidoDatabase::class.java, name)
+            .addMigrations(*FidoDatabase.MIGRATIONS)
+            .build()
+            .also { openedDatabases += it }
+        val repo = CardRepository(db.cardDao())
+
+        val cards = runBlocking { repo.cards.first() }
+        assertEquals(listOf("Esselunga", "Spesa"), cards.map { it.name })
+        assertEquals(listOf("V1", "V2"), cards.map { it.code })
+        assertTrue(cards.all { it.logo == LogoChoice.Automatic })
+
+        // Il logo scelto si salva e si rilegge dopo la riapertura.
+        assertTrue(runBlocking { repo.updateAppearance(cards.first().id, "Spesa mamma", null, LogoChoice.Chain("coop")) })
+        assertEquals(LogoChoice.Chain("coop"), runBlocking { repo.get(cards.first().id) }?.logo)
+    }
+
+    @Test
+    fun migrationFromVersionOneReachesTheLatestVersion() {
+        val name = "fido-test-migration-1-3.db"
+        createVersionOne(name, listOf("Esselunga" to "Z9"))
+
+        val db = Room.databaseBuilder(context, FidoDatabase::class.java, name)
+            .addMigrations(*FidoDatabase.MIGRATIONS)
+            .build()
+            .also { openedDatabases += it }
+
+        val cards = runBlocking { CardRepository(db.cardDao()).cards.first() }
+        assertEquals(listOf("Esselunga"), cards.map { it.name })
+        assertEquals(listOf(LogoChoice.Automatic), cards.map { it.logo })
+    }
+
+    /**
+     * Crea un database come lo lasciava la versione 2 dell'app: stessa tabella di `2.json`, con le carte
+     * date (nome, codice) e posizioni in ordine.
+     */
+    private fun createVersionTwo(name: String, rows: List<Pair<String, String>>) {
+        val file = context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `cards` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `code` TEXT NOT NULL, `format` TEXT NOT NULL, " +
+                    "`position` INTEGER NOT NULL DEFAULT 0, `color` INTEGER)",
+            )
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_cards_code` ON `cards` (`code`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+            db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '$VERSION_TWO_HASH')")
+            rows.forEachIndexed { index, (cardName, code) ->
+                db.execSQL(
+                    "INSERT INTO cards (name, code, format, position) VALUES (?, ?, 'CODE_128', ?)",
+                    arrayOf<Any>(cardName, code, index),
+                )
+            }
+            db.version = 2
+        }
     }
 
     /** Crea un database come lo lasciava la versione 1 dell'app, con le carte date (nome, codice). */
@@ -208,9 +273,14 @@ class CardDatabaseTest {
             "fido-test-concurrency.db",
             "fido-test-main.db",
             "fido-test-migration.db",
+            "fido-test-migration-2.db",
+            "fido-test-migration-1-3.db",
         )
 
         /** Impronta dello schema della versione 1, da `app/schemas/.../1.json`. */
         const val VERSION_ONE_HASH = "893326e2bc891896ccf64302d7896bc3"
+
+        /** Impronta dello schema della versione 2, da `app/schemas/.../2.json`. */
+        const val VERSION_TWO_HASH = "2c7fe427ddb6aed4f5dcbd4263ba34a2"
     }
 }

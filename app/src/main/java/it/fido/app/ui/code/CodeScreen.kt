@@ -86,10 +86,10 @@ internal fun renderCode(card: Card, maxWidthPx: Int, maxHeightPx: Int, limit: Co
     return CodeRender.Ready(bitmap.asImageBitmap())
 }
 
-/** Tag di test: immagine del codice, pulsanti Formato, Colore ed Elimina, finestra del formato. */
+/** Tag di test: immagine del codice, pulsanti Formato, Modifica ed Elimina, finestra del formato. */
 internal const val TAG_CODE = "codice"
 internal const val TAG_DELETE = "elimina_carta"
-internal const val TAG_COLOR = "colore_carta"
+internal const val TAG_EDIT = "modifica_carta"
 internal const val TAG_FORMAT = "formato_carta"
 internal const val TAG_FORMAT_DIALOG = "finestra_formato"
 
@@ -111,19 +111,19 @@ private data class RenderRequest(
 
 /**
  * Schermata a schermo pieno: sfondo bianco, nome, codice e numero leggibile, pulsanti Formato,
- * Colore ed Elimina. [onFormat] riceve il formato scelto nella finestra del formato.
+ * Modifica ed Elimina. [onFormat] riceve il formato scelto nella finestra del formato.
  */
 @Composable
 internal fun CodeScreen(
     card: Card,
     onClose: () -> Unit,
     onDelete: () -> Unit,
-    onColor: () -> Unit = {},
+    onEdit: () -> Unit = {},
     onFormat: (CodeFormat) -> Unit = {},
 ) {
     val numberDescription = stringResource(R.string.code_number_description, card.name, card.code)
     val deleteDescription = stringResource(R.string.code_delete_description, card.name)
-    val colorDescription = stringResource(R.string.code_color_description, card.name)
+    val editDescription = stringResource(R.string.code_edit_description, card.name)
     val formatDescription = stringResource(R.string.code_format_description, card.name)
     var formatDialogOpen by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -175,14 +175,14 @@ internal fun CodeScreen(
                 Text(stringResource(R.string.code_format), textAlign = TextAlign.Center)
             }
             TextButton(
-                onClick = onColor,
+                onClick = onEdit,
                 modifier = Modifier
                     .weight(1f)
-                    .testTag(TAG_COLOR)
-                    .semantics { contentDescription = colorDescription },
+                    .testTag(TAG_EDIT)
+                    .semantics { contentDescription = editDescription },
                 colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
             ) {
-                Text(stringResource(R.string.code_color), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.code_edit), textAlign = TextAlign.Center)
             }
             TextButton(
                 onClick = onDelete,

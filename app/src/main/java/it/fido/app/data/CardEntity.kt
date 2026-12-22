@@ -7,13 +7,15 @@ import androidx.room.PrimaryKey
 import it.fido.app.domain.Card
 import it.fido.app.domain.CodeFormat
 import it.fido.app.domain.CodeRules
+import it.fido.app.domain.LogoChoice
 
 /**
  * Riga della tabella `cards`. Il codice è già normalizzato; l'indice univoco
  * sul codice garantisce che non esistano due carte con lo stesso numero.
  *
  * [position] è l'ordine scelto dall'utente (crescente; a parità vale l'id). [color] è il colore
- * della tessera in ARGB, `null` per il colore automatico.
+ * della tessera in ARGB, `null` per il colore automatico. [logo] è il logo scelto (vedi [LogoChoice]),
+ * `null` per l'automatico; è la colonna aggiunta dalla versione 3.
  */
 @Entity(
     tableName = "cards",
@@ -26,6 +28,7 @@ data class CardEntity(
     val format: String,
     @ColumnInfo(defaultValue = "0") val position: Int = 0,
     val color: Int? = null,
+    val logo: String? = null,
 )
 
 internal fun CardEntity.toDomain(): Card =
@@ -35,4 +38,5 @@ internal fun CardEntity.toDomain(): Card =
         code = code,
         format = CodeFormat.entries.firstOrNull { it.name == format } ?: CodeRules.detectLinear(code),
         color = color,
+        logo = LogoChoice.fromStored(logo),
     )
