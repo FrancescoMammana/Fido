@@ -2,7 +2,7 @@ package it.fido.app.domain
 
 /**
  * Logo della tessera: si mostra solo con il colore automatico (nessun colore scelto dall'utente) e
- * solo se la catena riconosciuta dal [BrandCatalog] ha un logo con licenza libera. Kotlin puro.
+ * solo se la catena riconosciuta dal [BrandCatalog] ha un logo incluso nell'app. Kotlin puro.
  */
 object TileLogos {
 

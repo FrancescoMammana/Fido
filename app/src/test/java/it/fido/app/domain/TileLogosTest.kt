@@ -38,9 +38,16 @@ class TileLogosTest {
     }
 
     @Test
+    fun chainsWithTheirLogoShowIt() {
+        assertEquals("tigros", TileLogos.keyOf("Tigros", null))
+        assertEquals("trony", TileLogos.keyOf("Trony", null))
+        assertNull(TileLogos.keyOf("Tigros", 0xFF123456.toInt()))
+        assertNull(TileLogos.keyOf("Trony", 0xFF123456.toInt()))
+    }
+
+    @Test
     fun chainWithoutLogoShowsNoLogo() {
-        assertNull(TileLogos.keyOf("Tigros", null))
-        assertNull(TileLogos.keyOf("Trony", null))
+        assertNull(TileLogos.keyOf("Palestra Sole", null))
     }
 
     @Test

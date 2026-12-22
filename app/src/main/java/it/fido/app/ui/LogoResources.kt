@@ -5,7 +5,8 @@ import it.fido.app.R
 
 /**
  * Chiave del logo → risorsa disegnabile. Mappa esplicita: nessun accesso per nome (`getIdentifier`).
- * Fuori dal dominio, perché usa `R`. I file sono `drawable-nodpi/logo_<chiave>.webp`, vedi `docs/LOGHI.md`.
+ * Fuori dal dominio, perché usa `R`. I file sono `drawable-nodpi/logo_<chiave>.webp` o vettoriali
+ * `drawable/logo_<chiave>.xml`, vedi `docs/LOGHI.md`.
  */
 internal object LogoResources {
 
@@ -13,11 +14,15 @@ internal object LogoResources {
         "acqua_sapone" to R.drawable.logo_acqua_sapone,
         "ali" to R.drawable.logo_ali,
         "arcaplanet" to R.drawable.logo_arcaplanet,
+        "basko" to R.drawable.logo_basko,
         "bennet" to R.drawable.logo_bennet,
+        "bluespirit" to R.drawable.logo_bluespirit,
         "brico_io" to R.drawable.logo_brico_io,
         "bricocenter" to R.drawable.logo_bricocenter,
         "caddys" to R.drawable.logo_caddys,
         "carrefour" to R.drawable.logo_carrefour,
+        "casa_dell_acqua" to R.drawable.logo_casa_dell_acqua,
+        "che_48" to R.drawable.logo_che_48,
         "cisalfa" to R.drawable.logo_cisalfa,
         "coal" to R.drawable.logo_coal,
         "coin" to R.drawable.logo_coin,
@@ -27,6 +32,7 @@ internal object LogoResources {
         "crai" to R.drawable.logo_crai,
         "decathlon" to R.drawable.logo_decathlon,
         "deco" to R.drawable.logo_deco,
+        "den" to R.drawable.logo_den,
         "despar" to R.drawable.logo_despar,
         "douglas" to R.drawable.logo_douglas,
         "esselunga" to R.drawable.logo_esselunga,
@@ -44,8 +50,10 @@ internal object LogoResources {
         "isola_dei_tesori" to R.drawable.logo_isola_dei_tesori,
         "kasanova" to R.drawable.logo_kasanova,
         "kiko" to R.drawable.logo_kiko,
+        "la_piadineria" to R.drawable.logo_la_piadineria,
         "leroy_merlin" to R.drawable.logo_leroy_merlin,
         "lidl" to R.drawable.logo_lidl,
+        "limoni" to R.drawable.logo_limoni,
         "lotteria_scontrini" to R.drawable.logo_lotteria_scontrini,
         "maisons_du_monde" to R.drawable.logo_maisons_du_monde,
         "md" to R.drawable.logo_md,
@@ -59,14 +67,18 @@ internal object LogoResources {
         "payback" to R.drawable.logo_payback,
         "penny" to R.drawable.logo_penny,
         "pinalli" to R.drawable.logo_pinalli,
+        "pollo_and_friends" to R.drawable.logo_pollo_and_friends,
         "q8" to R.drawable.logo_q8,
+        "quartieri" to R.drawable.logo_quartieri,
         "sephora" to R.drawable.logo_sephora,
         "sergent_major" to R.drawable.logo_sergent_major,
         "sigma" to R.drawable.logo_sigma,
         "tigota" to R.drawable.logo_tigota,
+        "tigros" to R.drawable.logo_tigros,
         "todis" to R.drawable.logo_todis,
         "toys_center" to R.drawable.logo_toys_center,
         "trenitalia" to R.drawable.logo_trenitalia,
+        "trony" to R.drawable.logo_trony,
         "unes" to R.drawable.logo_unes,
         "unieuro" to R.drawable.logo_unieuro,
     )
