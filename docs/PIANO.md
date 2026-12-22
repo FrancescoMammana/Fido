@@ -11,7 +11,7 @@
 | Lettura codici e testo | ML Kit con modelli inclusi nell'APK | Legge codice e numero stampato, tutto in locale. |
 | Colore delle tessere | Catalogo dei marchi incluso nell'app, colore principale calcolato in Kotlin puro dai pixel della foto | Nessuna richiesta in rete; la scelta del colore si prova senza emulatore. |
 | Ordine delle carte | Colonna `position` (database versione 2, migrazione dalla 1 che conserva l'ordine alfabetico di prima) | Il widget e l'elenco leggono lo stesso ordine. |
-| Privacy | Permesso `INTERNET` e componenti di telemetria rimossi dal manifest, backup disattivato | I dati non possono lasciare il dispositivo. |
+| Privacy | Permesso `INTERNET` e componenti di telemetria rimossi dal manifest, backup disattivato | L'app non può inviare dati. L'unica uscita è il file che l'utente esporta dove vuole lui (issue 52). |
 | Dipendenze | Contenitore manuale in `FidoApplication` | L'app è piccola, un framework di DI sarebbe eccessivo. |
 
 `minSdk` resta 26, come da specifiche.
@@ -58,3 +58,4 @@ Le issue si svolgono in ordine, una alla volta. Le scrive Opus, le sviluppa il s
 | 45 | Schermata del codice con la tessera del logo | dimensione e altezza delle barre, quando mostrare la tessera | tessera con logo e senza, rilettura dei codici |
 | 48 | Numero non ripetuto sotto un EAN-13 | quando mostrare il numero, altezza del riquadro | EAN-13 senza numero ripetuto, altri formati con il numero |
 | 50 | Pipeline di rilascio più sicura e robusta | script dei nuovi tentativi con un finto Gradle, `actionlint` | nessuno nuovo |
+| 52 | Esportazione e ripristino delle carte | andata e ritorno del file, colore e logo importati, errori di scrittura | esporta, svuota e importa con Room; menu, avviso ed esito |

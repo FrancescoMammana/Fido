@@ -68,6 +68,13 @@ Ogni carta ha almeno:
 - L'importazione non crea duplicati se una carta con lo stesso codice esiste già.
 - Nella stessa schermata è possibile vedere e gestire l'elenco completo delle carte, come alternativa al widget.
 
+## Esportazione e ripristino
+
+- Dall'elenco l'utente può salvare tutte le carte in un file JSON, nel posto che sceglie lui con il selettore di sistema. Il file contiene nome, codice, formato, colore, logo e ordine.
+- Prima di salvare, l'app avvisa che il file contiene i numeri delle carte e non è protetto da password.
+- Il ripristino è l'importazione dello stesso file: su un telefono senza carte le ridà identiche e nello stesso ordine. Le carte già presenti non vengono modificate.
+- Se la scrittura non riesce, l'app lo dice.
+
 ## Aggiunta manuale
 
 - L'utente inserisce nome e codice.
@@ -101,7 +108,7 @@ Ogni carta ha almeno:
 
 - Salvataggio locale, sul dispositivo. Nessun account e nessun server.
 - Persistenza con Room, oppure con un file JSON se Room risulta eccessivo per la prima versione.
-- I dati non lasciano il dispositivo.
+- L'app non invia dati. Le carte escono dal dispositivo solo se l'utente le esporta in un file e sceglie dove metterlo.
 - Ogni cambio dello schema del database porta una migrazione che conserva le carte: il backup è disattivato, quindi un database perso vuol dire carte perse.
 
 ## Vincoli tecnici
@@ -121,7 +128,7 @@ Ogni carta ha almeno:
 
 ## Test richiesti
 
-- Test unitari per: generazione del codice, validazione del codice, parsing di XML e JSON, regole di deduplicazione.
+- Test unitari per: generazione del codice, validazione del codice, parsing di XML e JSON, esportazione e ripristino, regole di deduplicazione.
 - Test unitari anche per: catalogo dei marchi, colore dalla foto, contrasto del testo, ordine delle carte, scelta tra logo e colore della tessera.
 - Test strumentali sull'emulatore per: aggiunta manuale, cancellazione con conferma, aggiornamento del widget, visualizzazione del codice, ordine nel widget e nell'elenco, migrazione del database, colore di una carta salvata.
 - Il piano deve indicare quali test girano su ogni issue.
