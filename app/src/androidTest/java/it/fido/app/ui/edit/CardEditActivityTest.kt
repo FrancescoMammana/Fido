@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -25,6 +26,7 @@ import it.fido.app.ui.color.TAG_COLOR_PREVIEW
 import it.fido.app.ui.color.colorTag
 import it.fido.app.waitForNode
 import it.fido.app.waitUntilClosed
+import it.fido.app.waitUntilGone
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -77,14 +79,14 @@ class CardEditActivityTest {
 
         val first = launch(CardEditActivity.intent(context, card.id))
         composeRule.waitForNode(hasTestTag(colorTag(red)))
-        composeRule.onNodeWithTag(colorTag(red)).performClick()
+        composeRule.onNodeWithTag(colorTag(red)).performScrollTo().performClick()
         composeRule.onNodeWithTag(CardEditActivity.TAG_SAVE).performClick()
         composeRule.waitUntilClosed(first)
         waitFor { runBlocking { repository.get(card.id) }?.color == red }
 
         val second = launch(CardEditActivity.intent(context, card.id))
         composeRule.waitForNode(hasTestTag(TAG_COLOR_AUTO))
-        composeRule.onNodeWithTag(TAG_COLOR_AUTO).performClick()
+        composeRule.onNodeWithTag(TAG_COLOR_AUTO).performScrollTo().performClick()
         composeRule.onNodeWithTag(CardEditActivity.TAG_SAVE).performClick()
         composeRule.waitUntilClosed(second)
         waitFor { runBlocking { repository.get(card.id) }?.color == null }
@@ -101,7 +103,10 @@ class CardEditActivityTest {
         composeRule.waitForNode(hasTestTag(CardEditActivity.TAG_NAME))
         composeRule.onNodeWithTag(CardEditActivity.TAG_NAME).performTextClearance()
         composeRule.onNodeWithTag(CardEditActivity.TAG_NAME).performTextInput(newName)
-        composeRule.onNodeWithTag(CardEditActivity.TAG_LOGO).performClick()
+        composeRule.onNodeWithTag(CardEditActivity.TAG_LOGO).performScrollTo().performClick()
+        composeRule.waitForNode(hasTestTag(TAG_LOGO_SEARCH))
+        // L'elenco è pigro: si cerca la catena, poi si tocca la voce che compare.
+        composeRule.onNodeWithTag(TAG_LOGO_SEARCH).performTextInput("coop")
         composeRule.waitForNode(hasTestTag(coop))
         composeRule.onNodeWithTag(coop).performClick()
         composeRule.onNodeWithTag(CardEditActivity.TAG_SAVE).performClick()
@@ -123,6 +128,23 @@ class CardEditActivityTest {
 
         composeRule.onNodeWithTag(CardEditActivity.TAG_SAVE).assertIsNotEnabled()
         assertEquals(card.name, runBlocking { repository.get(card.id) }?.name)
+    }
+
+    @Test
+    fun hiddenLogoNoteFollowsTheColorAndGoesAwayWithAutomaticColor() {
+        // Catena riconosciuta con colore salvato: il logo automatico è nascosto e la schermata lo dice.
+        val card = cards.add(name = "Esselunga ${cards.newPrefix()}", code = cards.newPrefix("MOD") + "05")
+        runBlocking { repository.updateAppearance(card.id, card.name, TileColors.PALETTE[3], LogoChoice.Automatic) }
+
+        launch(CardEditActivity.intent(context, card.id))
+        composeRule.waitForNode(hasTestTag(CardEditActivity.TAG_LOGO_HIDDEN))
+
+        composeRule.onNodeWithTag(TAG_COLOR_AUTO).performScrollTo().performClick()
+        composeRule.waitUntilGone(hasTestTag(CardEditActivity.TAG_LOGO_HIDDEN))
+        composeRule.onNodeWithTag(CardEditActivity.TAG_SAVE).performClick()
+
+        waitFor { runBlocking { repository.get(card.id) }?.color == null }
+        assertNull(runBlocking { repository.get(card.id) }?.color)
     }
 
     private fun launch(intent: Intent): ActivityScenario<*> =

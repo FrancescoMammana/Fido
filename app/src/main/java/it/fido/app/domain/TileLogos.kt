@@ -15,4 +15,14 @@ object TileLogos {
     }
 
     fun keyOf(card: Card): String? = keyOf(card.name, card.color, card.logo)
+
+    /**
+     * Vero se il logo automatico c'è per il nome ma il [savedColor] lo nasconde: la schermata di modifica
+     * lo dice, perché un logo che non compare senza spiegazione sembra un guasto.
+     */
+    fun hiddenByColor(name: String, savedColor: Int?, logo: LogoChoice = LogoChoice.Automatic): Boolean =
+        logo == LogoChoice.Automatic && savedColor != null && keyOf(name, null) != null
+
+    /** Nome della catena con logo riconosciuta nel [name], o `null`: per l'etichetta del logo automatico. */
+    fun automaticBrandName(name: String): String? = BrandCatalog.match(name)?.takeIf { it.logo != null }?.name
 }

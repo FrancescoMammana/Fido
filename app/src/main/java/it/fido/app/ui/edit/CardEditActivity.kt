@@ -110,7 +110,7 @@ class CardEditActivity : ComponentActivity() {
         val logo = if (logoTouched) {
             LogoChoice.fromStored(logoStored)
         } else {
-            LogoRename.choiceAfterRename(card.name, name, card.color, card.logo)
+            LogoRename.choiceAfterRename(card.name, name, card.color, card.logo, chosen)
         }
         val canSave = name.isNotBlank()
 
@@ -162,6 +162,14 @@ class CardEditActivity : ComponentActivity() {
                     logo = logo,
                     onOpen = { logoOpen = true },
                 )
+                if (TileLogos.hiddenByColor(name, chosen, logo)) {
+                    Text(
+                        text = stringResource(R.string.edit_logo_hidden_by_color),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag(TAG_LOGO_HIDDEN),
+                    )
+                }
 
                 TileColorPicker(
                     name = name,
@@ -210,7 +218,7 @@ class CardEditActivity : ComponentActivity() {
         }
         val label = when (logo) {
             LogoChoice.Automatic -> {
-                val automatic = BrandCatalog.match(name)?.name
+                val automatic = TileLogos.automaticBrandName(name)
                 if (automatic != null) stringResource(R.string.edit_logo_automatic_brand, automatic) else stringResource(R.string.edit_logo_automatic)
             }
             LogoChoice.None -> stringResource(R.string.edit_logo_none)
@@ -275,6 +283,7 @@ class CardEditActivity : ComponentActivity() {
         const val TAG_NAME = "modifica_nome"
         const val TAG_LOGO = "modifica_logo"
         const val TAG_COLOR_NOTE = "modifica_nota_colore"
+        const val TAG_LOGO_HIDDEN = "modifica_logo_nascosto"
         private const val EXTRA_CARD_ID = "card_id"
         private const val NO_CARD_ID = -1L
 

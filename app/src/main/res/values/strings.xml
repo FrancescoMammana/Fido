@@ -99,6 +99,7 @@
     <string name="edit_logo_automatic_brand">Automatico: %1$s</string>
     <string name="edit_logo_none">Nessun logo</string>
     <string name="edit_logo_description">Logo: %1$s. Tocca per cambiarlo.</string>
+    <string name="edit_logo_hidden_by_color">Il logo è nascosto dal colore scelto. Scegli il colore «Automatico» o un logo dall\'elenco per vederlo.</string>
     <string name="edit_color_hidden_by_logo">Con un logo scelto il colore non si vede: la tessera mostra il logo. Scegli «Nessun logo» per vedere il colore.</string>
     <string name="logo_dialog_title">Logo della carta</string>
     <string name="logo_search_label">Cerca una catena</string>
