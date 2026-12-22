@@ -109,6 +109,9 @@ class CardRepositoryRoomTest {
 
         override suspend fun updateColor(id: Long, color: Int?) = delegate.updateColor(id, color)
 
+        override suspend fun updateAppearance(id: Long, name: String, color: Int?, logo: String?) =
+            delegate.updateAppearance(id, name, color, logo)
+
         override suspend fun updateFormat(id: Long, format: String) = delegate.updateFormat(id, format)
     }
 

@@ -89,11 +89,22 @@
     <string name="color_photo_failed">Non riesco a leggere il colore da questa foto.</string>
     <string name="color_camera_denied">Senza il permesso della fotocamera puoi scegliere una foto dalla galleria.</string>
     <string name="color_no_camera_app">Nessuna app fotocamera disponibile. Scegli una foto dalla galleria.</string>
-    <string name="color_title">Colore di %1$s</string>
-    <string name="color_save">Salva</string>
-    <string name="color_cancel">Annulla</string>
-    <string name="code_color">Colore</string>
-    <string name="code_color_description">Cambia il colore della carta %1$s</string>
+    <string name="edit_title">Modifica carta</string>
+    <string name="edit_save">Salva</string>
+    <string name="edit_cancel">Annulla</string>
+    <string name="edit_name_label">Nome</string>
+    <string name="edit_name_empty">Inserisci il nome della carta</string>
+    <string name="edit_logo_label">Logo</string>
+    <string name="edit_logo_automatic">Automatico</string>
+    <string name="edit_logo_automatic_brand">Automatico: %1$s</string>
+    <string name="edit_logo_none">Nessun logo</string>
+    <string name="edit_logo_description">Logo: %1$s. Tocca per cambiarlo.</string>
+    <string name="edit_color_hidden_by_logo">Con un logo scelto il colore non si vede: la tessera mostra il logo. Scegli «Nessun logo» per vedere il colore.</string>
+    <string name="logo_dialog_title">Logo della carta</string>
+    <string name="logo_search_label">Cerca una catena</string>
+    <string name="logo_close">Chiudi</string>
+    <string name="code_edit">Modifica</string>
+    <string name="code_edit_description">Modifica la carta %1$s</string>
 
     <string name="scan_close">Chiudi</string>
     <string name="scan_instructions">Inquadra il codice a barre sul retro della carta. Se c\'è, leggo anche il numero stampato.</string>
