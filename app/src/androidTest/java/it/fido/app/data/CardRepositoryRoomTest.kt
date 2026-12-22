@@ -108,6 +108,8 @@ class CardRepositoryRoomTest {
         override suspend fun updatePosition(id: Long, position: Int) = delegate.updatePosition(id, position)
 
         override suspend fun updateColor(id: Long, color: Int?) = delegate.updateColor(id, color)
+
+        override suspend fun updateFormat(id: Long, format: String) = delegate.updateFormat(id, format)
     }
 
     private companion object {

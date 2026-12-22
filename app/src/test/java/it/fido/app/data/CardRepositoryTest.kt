@@ -196,4 +196,44 @@ class CardRepositoryTest {
 
         assertEquals(CodeFormat.EAN_13, entity.toDomain().format)
     }
+
+    // --- setFormat ---
+
+    @Test
+    fun setFormat_validFormatChangesOnlyTheFormat() = runBlocking {
+        var calls = 0
+        val dao = FakeCardDao()
+        val repo = CardRepository(dao, onChanged = { calls++ })
+        val id = (repo.add("Test", "ABC123", CodeFormat.CODE_128) as AddResult.Added).card.id
+        calls = 0
+
+        assertTrue(repo.setFormat(id, CodeFormat.CODE_39))
+
+        val row = dao.rows.single()
+        assertEquals(CodeFormat.CODE_39.name, row.format)
+        assertEquals("ABC123", row.code)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun setFormat_formatThatDoesNotValidateForTheCodeIsRejected() = runBlocking {
+        var calls = 0
+        val dao = FakeCardDao()
+        val repo = CardRepository(dao, onChanged = { calls++ })
+        val id = (repo.add("Esselunga", ean13, null) as AddResult.Added).card.id
+        calls = 0
+
+        // Tredici cifre non sono un EAN-8.
+        assertFalse(repo.setFormat(id, CodeFormat.EAN_8))
+
+        assertEquals(CodeFormat.EAN_13.name, dao.rows.single().format)
+        assertEquals(0, calls)
+    }
+
+    @Test
+    fun setFormat_unknownCardReturnsFalse() = runBlocking {
+        val repo = CardRepository(FakeCardDao())
+
+        assertFalse(repo.setFormat(999, CodeFormat.CODE_128))
+    }
 }

@@ -85,6 +85,34 @@ class CodeRulesTest {
         assertEquals(CodeFormat.CODE_128, CodeRules.detectLinear(""))
     }
 
+    @Test
+    fun detectLinear_twelveDigitsWithValidChecksumIsUpcA() {
+        assertEquals(CodeFormat.UPC_A, CodeRules.detectLinear("036000291452"))
+    }
+
+    @Test
+    fun detectLinear_twelveDigitsWithWrongChecksumIsCode128() {
+        assertEquals(CodeFormat.CODE_128, CodeRules.detectLinear("036000291453"))
+    }
+
+    @Test
+    fun detectLinear_eightDigitsWithValidChecksumIsEan8() {
+        assertEquals(CodeFormat.EAN_8, CodeRules.detectLinear("55123457"))
+    }
+
+    @Test
+    fun detectLinear_eightDigitsWithWrongChecksumIsCode128() {
+        assertEquals(CodeFormat.CODE_128, CodeRules.detectLinear("55123458"))
+    }
+
+    @Test
+    fun validate_upcAAndEan8ChecksumRightAndWrong() {
+        assertNull(CodeRules.validate("036000291452", CodeFormat.UPC_A))
+        assertEquals(CodeError.WRONG_CHECKSUM, CodeRules.validate("036000291453", CodeFormat.UPC_A))
+        assertNull(CodeRules.validate("55123457", CodeFormat.EAN_8))
+        assertEquals(CodeError.WRONG_CHECKSUM, CodeRules.validate("55123458", CodeFormat.EAN_8))
+    }
+
     // --- validate: EMPTY per tutti i formati ---
 
     @Test

@@ -49,7 +49,7 @@ class AddCardViewModelTest {
             saveScope = scope,
             initial = initial,
             previewDispatcher = StandardTestDispatcher(scope.testScheduler),
-            renderPreview = { card ->
+            renderPreview = { card, _ ->
                 rendered += card
                 CodeRender.Unavailable
             },

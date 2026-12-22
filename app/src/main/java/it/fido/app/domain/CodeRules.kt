@@ -51,15 +51,15 @@ object CodeRules {
     }
 
     /**
-     * Formato automatico per un codice lineare: EAN-13 se sono 13 cifre con
-     * cifra di controllo corretta, altrimenti Code 128.
+     * Formato automatico per un codice lineare: EAN-13 con 13 cifre, UPC-A con 12, EAN-8 con 8,
+     * ciascuno solo se la cifra di controllo è corretta. Altrimenti Code 128.
      */
-    fun detectLinear(code: String): CodeFormat =
-        if (code.length == 13 && code.all(::isAsciiDigit) && gs1CheckDigit(code.dropLast(1)) == code.last() - '0') {
-            CodeFormat.EAN_13
-        } else {
-            CodeFormat.CODE_128
-        }
+    fun detectLinear(code: String): CodeFormat = when (code.length) {
+        13 -> if (validateGs1Digits(code, 13) == null) CodeFormat.EAN_13 else CodeFormat.CODE_128
+        12 -> if (validateGs1Digits(code, 12) == null) CodeFormat.UPC_A else CodeFormat.CODE_128
+        8 -> if (validateGs1Digits(code, 8) == null) CodeFormat.EAN_8 else CodeFormat.CODE_128
+        else -> CodeFormat.CODE_128
+    }
 
     /** Restituisce `null` se il codice è valido per il formato, altrimenti il motivo. */
     fun validate(code: String, format: CodeFormat): CodeError? {

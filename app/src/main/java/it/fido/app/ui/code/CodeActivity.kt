@@ -14,9 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import it.fido.app.FidoApplication
 import it.fido.app.domain.CardLinks
 import it.fido.app.domain.Card
+import kotlinx.coroutines.launch
 import it.fido.app.ui.color.CardColorActivity
 import it.fido.app.ui.delete.DeleteCardActivity
 
@@ -61,6 +63,9 @@ class CodeActivity : ComponentActivity() {
                     onClose = ::finish,
                     onDelete = { startActivity(DeleteCardActivity.intent(this, card.id)) },
                     onColor = { startActivity(CardColorActivity.intent(this, card.id)) },
+                    onFormat = { format ->
+                        lifecycleScope.launch { repository.setFormat(card.id, format) }
+                    },
                 )
             }
         }
