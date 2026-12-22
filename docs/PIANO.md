@@ -57,3 +57,4 @@ Le issue si svolgono in ordine, una alla volta. Le scrive Opus, le sviluppa il s
 | 44 | Logo a scelta e nome modificabile | scelta del logo, rinomina, ricerca nel catalogo, colore proposto dalla foto, aggiornamento della carta | migrazioni 2→3 e 1→3, modifica di nome e logo, logo scelto nel widget |
 | 45 | Schermata del codice con la tessera del logo | dimensione e altezza delle barre, quando mostrare la tessera | tessera con logo e senza, rilettura dei codici |
 | 48 | Numero non ripetuto sotto un EAN-13 | quando mostrare il numero, altezza del riquadro | EAN-13 senza numero ripetuto, altri formati con il numero |
+| 50 | Pipeline di rilascio più sicura e robusta | script dei nuovi tentativi con un finto Gradle, `actionlint` | nessuno nuovo |
