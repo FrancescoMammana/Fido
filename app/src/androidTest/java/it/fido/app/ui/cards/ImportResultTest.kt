@@ -86,7 +86,7 @@ class ImportResultTest {
         stubFilePicker(file)
         val scenario = launchMain()
 
-        composeRule.onNodeWithTag(TAG_CARDS_IMPORT_ACTION).performClick()
+        composeRule.openCardsMenuItem(TAG_CARDS_IMPORT_ACTION)
         composeRule.waitForNode(hasText("2 carte importate"))
         scenario.recreate()
 
@@ -105,7 +105,7 @@ class ImportResultTest {
         stubFilePicker(file)
         val scenario = launchMain()
 
-        composeRule.onNodeWithTag(TAG_CARDS_IMPORT_ACTION).performClick()
+        composeRule.openCardsMenuItem(TAG_CARDS_IMPORT_ACTION)
         // La ricreazione arriva mentre il file è in lavorazione.
         scenario.recreate()
 
@@ -138,7 +138,7 @@ class ImportResultTest {
         stubFilePicker(file)
         launchMain()
 
-        composeRule.onNodeWithTag(TAG_CARDS_IMPORT_ACTION).performClick()
+        composeRule.openCardsMenuItem(TAG_CARDS_IMPORT_ACTION)
         composeRule.waitForNode(hasText("500 voci non importate"))
         composeRule.onNodeWithTag(TAG_IMPORT_PROBLEMS).performScrollToIndex(499)
         composeRule.onNodeWithText("Voce 500 (Voce 500): manca il codice").assertIsDisplayed()

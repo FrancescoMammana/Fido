@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import it.fido.app.AnrDismissRule
 import it.fido.app.domain.Card
 import it.fido.app.domain.CodeFormat
+import it.fido.app.importer.ExportFailure
 import it.fido.app.ui.logoTag
 import it.fido.app.ui.theme.FidoTheme
 import org.junit.Rule
@@ -97,7 +99,95 @@ class CardsScreenTest {
 
         composeRule.onNodeWithTag(TAG_CARDS_IMPORTING).assertIsDisplayed()
         composeRule.onNodeWithTag(TAG_CARDS_IMPORT_BUTTON).assertIsNotEnabled()
+        composeRule.onNodeWithTag(TAG_CARDS_MENU).performClick()
         composeRule.onNodeWithTag(TAG_CARDS_IMPORT_ACTION).assertIsNotEnabled()
+        composeRule.onNodeWithTag(TAG_CARDS_EXPORT_ACTION).assertIsNotEnabled()
+    }
+
+    @Test
+    fun exportIsDisabledWithoutCards() {
+        composeRule.setContent {
+            FidoTheme { screen(cards = emptyList()) }
+        }
+
+        composeRule.onNodeWithTag(TAG_CARDS_MENU).performClick()
+        composeRule.onNodeWithTag(TAG_CARDS_IMPORT_ACTION).assertIsEnabled()
+        composeRule.onNodeWithTag(TAG_CARDS_EXPORT_ACTION).assertIsNotEnabled()
+    }
+
+    @Test
+    fun exportIsEnabledWithCardsAndStartsTheWarning() {
+        var requested = false
+        composeRule.setContent {
+            FidoTheme { screen(cards = listOf(esselunga), onRequestExport = { requested = true }) }
+        }
+
+        composeRule.onNodeWithTag(TAG_CARDS_MENU).performClick()
+        composeRule.onNodeWithTag(TAG_CARDS_EXPORT_ACTION).assertIsEnabled().performClick()
+        check(requested) { "La voce «Esporta carte» non chiama onRequestExport" }
+    }
+
+    @Test
+    fun menuItemsAreDisabledWhileExporting() {
+        composeRule.setContent {
+            FidoTheme { screen(cards = listOf(esselunga), exportState = ExportUiState(running = true)) }
+        }
+
+        composeRule.onNodeWithTag(TAG_CARDS_EXPORTING).assertIsDisplayed()
+        composeRule.onNodeWithTag(TAG_CARDS_MENU).performClick()
+        composeRule.onNodeWithTag(TAG_CARDS_IMPORT_ACTION).assertIsNotEnabled()
+        composeRule.onNodeWithTag(TAG_CARDS_EXPORT_ACTION).assertIsNotEnabled()
+    }
+
+    @Test
+    fun exportWarningOffersCancelAndContinue() {
+        var cancelled = false
+        var continued = false
+        composeRule.setContent {
+            FidoTheme {
+                screen(
+                    cards = listOf(esselunga),
+                    exportState = ExportUiState(warningOpen = true),
+                    onExportCancel = { cancelled = true },
+                    onExportContinue = { continued = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(TAG_EXPORT_WARNING).assertIsDisplayed()
+        composeRule.onNodeWithText("non è protetto da password", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(TAG_EXPORT_WARNING_CANCEL).performClick()
+        check(cancelled) { "«Annulla» non chiama onExportCancel" }
+        composeRule.onNodeWithTag(TAG_EXPORT_WARNING_CONTINUE).performClick()
+        check(continued) { "«Continua» non chiama onExportContinue" }
+    }
+
+    @Test
+    fun exportSuccessShowsTheNumberOfCards() {
+        composeRule.setContent {
+            FidoTheme { screen(cards = listOf(esselunga), exportState = ExportUiState(outcome = ExportOutcome.Finished(3))) }
+        }
+
+        composeRule.onNodeWithTag(TAG_EXPORT_RESULT).assertIsDisplayed()
+        composeRule.onNodeWithText("3 carte esportate").assertIsDisplayed()
+    }
+
+    @Test
+    fun exportFailureSaysTheFileIsIncomplete() {
+        var dismissed = false
+        composeRule.setContent {
+            FidoTheme {
+                screen(
+                    cards = listOf(esselunga),
+                    exportState = ExportUiState(outcome = ExportOutcome.Failed(ExportFailure.WRITE_ERROR)),
+                    onDismissExportResult = { dismissed = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Il file non è completo", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(TAG_EXPORT_RESULT_CLOSE).performClick()
+        check(dismissed) { "«Chiudi» non chiama onDismissExportResult" }
     }
 
     @Test
@@ -217,6 +307,11 @@ class CardsScreenTest {
         onOpen: (Card) -> Unit = {},
         onDelete: (Card) -> Unit = {},
         onReorder: (List<Long>) -> Unit = {},
+        exportState: ExportUiState = ExportUiState(),
+        onRequestExport: () -> Unit = {},
+        onExportCancel: () -> Unit = {},
+        onExportContinue: () -> Unit = {},
+        onDismissExportResult: () -> Unit = {},
     ) = CardsScreen(
         cards = cards,
         importState = importState,
@@ -226,6 +321,11 @@ class CardsScreenTest {
         onDelete = onDelete,
         onDismissResult = {},
         onReorder = onReorder,
+        exportState = exportState,
+        onRequestExport = onRequestExport,
+        onExportCancel = onExportCancel,
+        onExportContinue = onExportContinue,
+        onDismissExportResult = onDismissExportResult,
     )
 
     private companion object {

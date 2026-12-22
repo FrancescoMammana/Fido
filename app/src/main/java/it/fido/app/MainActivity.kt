@@ -1,5 +1,6 @@
 package it.fido.app
 
+import android.content.ActivityNotFoundException
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -9,9 +10,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.LocalDate
 import it.fido.app.domain.Card
+import it.fido.app.importer.CardExporter
 import it.fido.app.ui.add.AddChooserActivity
 import it.fido.app.ui.cards.CardsScreen
+import it.fido.app.ui.cards.ExportViewModel
 import it.fido.app.ui.cards.ImportViewModel
 import it.fido.app.ui.code.CodeActivity
 import it.fido.app.ui.delete.DeleteCardActivity
@@ -35,6 +39,14 @@ class MainActivity : ComponentActivity() {
                 val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                     if (uri != null) importViewModel.importFrom(uri)
                 }
+                val exportViewModel: ExportViewModel = viewModel()
+                val exportState by exportViewModel.state.collectAsStateWithLifecycle()
+                // Il tipo MIME è quello del JSON; il nome suggerito ha la data di oggi.
+                val exportPicker = rememberLauncherForActivityResult(
+                    ActivityResultContracts.CreateDocument("application/json"),
+                ) { uri ->
+                    if (uri != null) exportViewModel.exportTo(uri)
+                }
                 CardsScreen(
                     cards = cards,
                     importState = importState,
@@ -44,6 +56,19 @@ class MainActivity : ComponentActivity() {
                     onDelete = { startActivity(DeleteCardActivity.intent(this, it.id)) },
                     onDismissResult = importViewModel::dismissResult,
                     onReorder = { ids -> app.saveOrder(ids) },
+                    exportState = exportState,
+                    onRequestExport = exportViewModel::requestExport,
+                    onExportCancel = exportViewModel::cancelWarning,
+                    onExportContinue = {
+                        exportViewModel.confirmWarning()
+                        try {
+                            exportPicker.launch(CardExporter.fileName(LocalDate.now()))
+                        } catch (e: ActivityNotFoundException) {
+                            // Nessuna app sa scegliere il file: si mostra l'errore, senza chiudersi.
+                            exportViewModel.pickerUnavailable()
+                        }
+                    },
+                    onDismissExportResult = exportViewModel::dismissResult,
                 )
             }
         }
