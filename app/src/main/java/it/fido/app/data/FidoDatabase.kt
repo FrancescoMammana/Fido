@@ -50,9 +50,15 @@ abstract class FidoDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Tutte le migrazioni, in ordine. Unico elenco: l'app e i test le registrano da qui, così un test
+         * prova le stesse migrazioni dell'app e una nuova versione non ne dimentica una.
+         */
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+
         fun create(context: Context): FidoDatabase =
             Room.databaseBuilder(context.applicationContext, FidoDatabase::class.java, APP_DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(*MIGRATIONS)
                 .build()
     }
 }

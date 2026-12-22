@@ -90,7 +90,7 @@ class CardDatabaseTest {
         createVersionOne(name, listOf("zeta" to "Z1", "Alfa" to "A1", "beta" to "B1", "alfa" to "A2"))
 
         val db = Room.databaseBuilder(context, FidoDatabase::class.java, name)
-            .addMigrations(FidoDatabase.MIGRATION_1_2)
+            .addMigrations(*FidoDatabase.MIGRATIONS)
             .build()
             .also { openedDatabases += it }
         val repo = CardRepository(db.cardDao())
@@ -114,7 +114,7 @@ class CardDatabaseTest {
         createVersionTwo(name, listOf("Esselunga" to "V1", "Spesa" to "V2"))
 
         val db = Room.databaseBuilder(context, FidoDatabase::class.java, name)
-            .addMigrations(FidoDatabase.MIGRATION_1_2, FidoDatabase.MIGRATION_2_3)
+            .addMigrations(*FidoDatabase.MIGRATIONS)
             .build()
             .also { openedDatabases += it }
         val repo = CardRepository(db.cardDao())
@@ -135,7 +135,7 @@ class CardDatabaseTest {
         createVersionOne(name, listOf("Esselunga" to "Z9"))
 
         val db = Room.databaseBuilder(context, FidoDatabase::class.java, name)
-            .addMigrations(FidoDatabase.MIGRATION_1_2, FidoDatabase.MIGRATION_2_3)
+            .addMigrations(*FidoDatabase.MIGRATIONS)
             .build()
             .also { openedDatabases += it }
 
