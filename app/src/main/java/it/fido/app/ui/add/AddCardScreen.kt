@@ -207,7 +207,13 @@ internal fun AddCardScreen(
 
             TileColorPicker(
                 name = state.input.name,
-                selected = state.input.color,
+                // Il colore che si salverà: la proposta dalla foto cede al logo di una catena riconosciuta.
+                selected = AddCardForm.colorToSave(
+                    state.input.name,
+                    state.input.color,
+                    state.photoColor,
+                    state.colorChosen,
+                ),
                 photoColor = state.photoColor,
                 onSelect = viewModel::onColorChange,
                 onPhotoColor = viewModel::onPhotoColor,

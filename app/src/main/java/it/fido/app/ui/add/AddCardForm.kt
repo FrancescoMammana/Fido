@@ -3,6 +3,7 @@ package it.fido.app.ui.add
 import it.fido.app.domain.CodeError
 import it.fido.app.domain.CodeFormat
 import it.fido.app.domain.CodeRules
+import it.fido.app.domain.TileLogos
 
 /** Campi del modulo che possono ricevere il focus. */
 enum class AddCardField { NAME, CODE }
@@ -51,6 +52,16 @@ object AddCardForm {
      */
     fun formatChoices(initial: CodeFormat?): List<CodeFormat?> =
         if (initial == null || initial in standardChoices) standardChoices else standardChoices + initial
+
+    /**
+     * Colore da salvare. Il colore preso dalla foto è solo una proposta: se l'utente non ha scelto un colore
+     * ([chosen] falso) e il nome è di una catena con logo, la carta si salva col colore automatico, così il
+     * logo si vede. Negli altri casi vale [color]. Il nome cambia mentre si scrive: la regola vale ogni volta.
+     */
+    fun colorToSave(name: String, color: Int?, photoColor: Int?, chosen: Boolean): Int? {
+        val proposal = !chosen && color != null && color == photoColor
+        return if (proposal && TileLogos.keyOf(name, null) != null) null else color
+    }
 
     /** Toglie gli a capo incollati nel campo del codice. */
     fun cleanCodeInput(raw: String): String = raw.filterNot { it == '\n' || it == '\r' }
