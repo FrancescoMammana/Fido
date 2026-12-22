@@ -1,6 +1,7 @@
 package it.fido.app.barcode
 
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import com.google.zxing.common.BitMatrix
 import it.fido.app.domain.CodeFormat
 import kotlin.math.abs
@@ -276,7 +277,10 @@ object CodeBitmap {
         limit: ModuleLimit,
     ): Bitmap? {
         val fit = fit(matrix, format, maxWidth, maxHeight, limit) ?: return null
-        val bitmap = Bitmap.createBitmap(argbPixels(matrix, fit), fit.size.width, fit.size.height, Bitmap.Config.ARGB_8888)
+        // Bitmap mutabile per tutti i formati: Canvas lo richiede per disegnare le cifre. createBitmap(int[])
+        // darebbe un bitmap immutabile su API 26. I pixel sono scritti 1:1, senza scalatura.
+        val bitmap = createBitmap(fit.size.width, fit.size.height, Bitmap.Config.ARGB_8888)
+        bitmap.setPixels(argbPixels(matrix, fit), 0, fit.size.width, 0, 0, fit.size.width, fit.size.height)
         if (fit.orientation == Orientation.HORIZONTAL && fit.digitBand > 0) {
             val boxes = LinearStandard.digitBoxes(
                 format = format,
