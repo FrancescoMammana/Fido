@@ -43,7 +43,7 @@ Ogni carta ha almeno:
 
 ## Loghi delle catene
 
-- Per le catene del catalogo di cui si trova il logo su Wikimedia Commons o su Wikipedia, il logo è incluso nell'app. Si preferiscono i loghi di pubblico dominio o CC0; su scelta del proprietario dell'app sono inclusi anche loghi con licenza CC BY-SA (con l'attribuzione in `docs/LOGHI.md`) e loghi caricati su Wikipedia come marchi non liberi. Per le altre resta la tessera colorata con il nome.
+- Per le catene del catalogo di cui si trova il logo su Wikimedia Commons, su Wikipedia o sul sito dell'azienda, il logo è incluso nell'app. Si preferiscono i loghi di pubblico dominio o CC0; su scelta del proprietario dell'app sono inclusi anche loghi con licenza CC BY-SA (con l'attribuzione in `docs/LOGHI.md`) loghi caricati su Wikipedia come marchi non liberi e loghi presi dai siti delle aziende (solo da pagine pubbliche, senza aggirare blocchi). Per le altre resta la tessera colorata con il nome.
 - Una carta con colore automatico e logo disponibile ha la tessera bianca, in tema chiaro e scuro, con il logo al centro e il nome della carta sotto, in piccolo (serve a distinguere due carte della stessa catena).
 - Se l'utente sceglie un colore, la tessera torna colorata con il nome: il logo si vede solo con il colore automatico. Tornando ad "Automatico" il logo ricompare.
 - Il logo compare nel widget, nella miniatura dell'elenco e nell'anteprima della scelta del colore. Per chi usa un lettore dello schermo la tessera si legge con il nome della carta, come prima.

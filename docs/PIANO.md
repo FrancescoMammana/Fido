@@ -51,3 +51,4 @@ Le issue si svolgono in ordine, una alla volta. Le scrive Opus, le sviluppa il s
 | 25 | Loghi delle catene nelle tessere | chiavi dei loghi e risorse, scelta tra logo e colore | logo nel widget (da API 29) e nella miniatura dell'elenco |
 | 30 | Loghi di altre nove catene | 37 chiavi con risorsa, logo di MediaWorld e IP | nessuno nuovo |
 | 33 | Loghi senza licenza permissiva | 44 chiavi con risorsa, logo di Conad e Pam | nessuno nuovo |
+| 36 | Loghi dai siti delle aziende e nuove catene | 59 chiavi con risorsa, nuove catene riconosciute | nessuno nuovo |
