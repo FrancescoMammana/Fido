@@ -277,6 +277,14 @@ object CodeBitmap {
         limit: ModuleLimit,
     ): Bitmap? {
         val fit = fit(matrix, format, maxWidth, maxHeight, limit) ?: return null
+        return render(matrix, format, code, fit)
+    }
+
+    /**
+     * Bitmap della disposizione [fit] già scelta, senza ricalcolarla: il piano della schermata decide una
+     * volta sola (orientamento e fattore), e il bitmap ha esattamente le dimensioni di [fit].
+     */
+    fun render(matrix: BitMatrix, format: CodeFormat, code: String, fit: Fit): Bitmap {
         // Bitmap mutabile per tutti i formati: Canvas lo richiede per disegnare le cifre. createBitmap(int[])
         // darebbe un bitmap immutabile su API 26. I pixel sono scritti 1:1, senza scalatura.
         val bitmap = createBitmap(fit.size.width, fit.size.height, Bitmap.Config.ARGB_8888)

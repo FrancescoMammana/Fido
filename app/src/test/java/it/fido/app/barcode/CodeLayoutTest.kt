@@ -120,6 +120,27 @@ class CodeLayoutTest {
         }
     }
 
+    // --- il bitmap usa il Fit del piano, non lo ricalcola ---
+
+    @Test
+    fun rotatedPlanFitGivesPixelsOfItsOwnSize() {
+        // Schermo basso a bassa densità: modulo al più 2 px. Senza tessera il Code 128 di 600 moduli è
+        // ruotato a fattore 2 (1200 x 1200). Ricalcolato con la stessa altezza diventerebbe orizzontale.
+        val matrix = BitMatrix(600, 1)
+        val lowDensity = CodeBitmap.ModuleLimit(horizontalPx = 2, rotatedPx = 2)
+        val plan = CodeLayout.plan(
+            matrix, CodeFormat.CODE_128, 1200, 1900, NUMBER, MARGIN, TOP, TILE_GAP, MESSAGE, lowDensity, 420f,
+        )
+        assertFalse(plan.showTile)
+        val fit = plan.codeFit!!
+        assertEquals(Orientation.ROTATED, fit.orientation)
+        assertEquals(CodeBitmap.PixelSize(1200, 1200), fit.size)
+        // I pixel generati dal Fit hanno le sue dimensioni.
+        assertEquals(fit.size.width * fit.size.height, CodeBitmap.argbPixels(matrix, fit).size)
+        // Ricalcolare con l'altezza del Fit cambia disposizione: per questo il bitmap usa il Fit.
+        assertEquals(Orientation.HORIZONTAL, CodeBitmap.fit(matrix, CodeFormat.CODE_128, 1200, 1200, lowDensity)!!.orientation)
+    }
+
     // --- casi limite ---
 
     @Test

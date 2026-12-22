@@ -102,6 +102,16 @@ internal fun renderCode(card: Card, maxWidthPx: Int, maxHeightPx: Int, limit: Co
     return CodeRender.Ready(bitmap.asImageBitmap())
 }
 
+/** Bitmap della disposizione già scelta dal piano (vedi [CodeLayout.plan]): stesse dimensioni del Fit. */
+internal fun renderFit(card: Card, fit: CodeBitmap.Fit): CodeRender {
+    val matrix = try {
+        CodeEncoder.encode(card.code, card.format)
+    } catch (e: IllegalArgumentException) {
+        return CodeRender.Unavailable
+    }
+    return CodeRender.Ready(CodeBitmap.render(matrix, card.format, card.code, fit).asImageBitmap())
+}
+
 /** Tag di test: immagine del codice, pulsanti Formato, Modifica ed Elimina, finestra del formato. */
 internal const val TAG_CODE = "codice"
 internal const val TAG_DELETE = "elimina_carta"
@@ -113,16 +123,14 @@ internal const val TAG_FORMAT_DIALOG = "finestra_formato"
 internal fun formatOptionTag(format: CodeFormat): String = "formato_${format.name.lowercase()}"
 
 /**
- * Chiave di una richiesta di rendering: cambiando una delle sue parti il bitmap viene rigenerato.
- * Dipende da carta, codice, formato, dimensioni del riquadro e massimi per modulo.
+ * Chiave di una richiesta di rendering: cambiando carta, codice, formato o disposizione scelta dal piano,
+ * il bitmap viene rigenerato. Il Fit è quello del piano: il bitmap non lo ricalcola.
  */
 private data class RenderRequest(
     val cardId: Long,
     val code: String,
     val format: CodeFormat,
-    val widthPx: Int,
-    val heightPx: Int,
-    val limit: CodeBitmap.ModuleLimit,
+    val fit: CodeBitmap.Fit,
 )
 
 internal const val TAG_CODE_TILE = "tessera_codice"
@@ -378,27 +386,22 @@ private fun CodeArea(card: Card, modifier: Modifier) {
         // Altezza dell'area del codice: quella del Fit, o quella del messaggio se il codice non entra.
         val codeHeightPx = fit?.size?.height ?: messagePx
 
-        val request = RenderRequest(
-            cardId = card.id,
-            code = card.code,
-            format = card.format,
-            widthPx = widthPx,
-            heightPx = if (fit != null) codeHeightPx else 0,
-            limit = limit,
-        )
+        // Senza Fit il risultato è già noto: il messaggio compare subito, senza richiesta di rendering.
+        val request = fit?.let { RenderRequest(card.id, card.code, card.format, it) }
         val rendered by produceState<Pair<RenderRequest, CodeRender>?>(null, request) {
-            value = if (request.widthPx > 0 && request.heightPx > 0) {
-                request to withContext(Dispatchers.Default) {
-                    renderCode(card, request.widthPx, request.heightPx, request.limit)
-                }
+            value = if (request != null) {
+                request to withContext(Dispatchers.Default) { renderFit(card, request.fit) }
             } else {
                 null
             }
         }
         // Il risultato vale solo per la richiesta corrente: niente immagine della carta precedente.
-        val result = rendered?.takeIf { it.first == request }?.second
+        val result = if (request == null) {
+            CodeRender.Unavailable
+        } else {
+            rendered?.takeIf { it.first == request }?.second
+        }
 
-        // Con la tessera, tessera e riquadro stanno in alto; senza, il riquadro è centrato in verticale.
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
