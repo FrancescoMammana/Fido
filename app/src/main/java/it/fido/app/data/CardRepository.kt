@@ -105,16 +105,6 @@ class CardRepository(
     }
 
     /**
-     * Cambia il colore della tessera; `null` torna al colore automatico.
-     * Restituisce `true` se la carta esiste.
-     */
-    suspend fun setColor(id: Long, color: Int?): Boolean {
-        val updated = dao.updateColor(id, color) > 0
-        if (updated) notifyChanged()
-        return updated
-    }
-
-    /**
      * Cambia nome, colore e logo di una carta in un'unica transazione. Il nome è ripulito dagli spazi di
      * contorno e rifiutato se vuoto. Codice, formato e posizione non cambiano. Restituisce `true` se la
      * carta esiste e la modifica è stata scritta.

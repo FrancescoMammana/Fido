@@ -201,7 +201,7 @@ class CardsWidgetTest {
         val logo = context.getString(R.string.widget_logo_description, "Esselunga")
         waitForDescription(logo)
 
-        runBlocking { appRepository().setColor(card.id, TileColors.PALETTE[0]) }
+        runBlocking { appRepository().updateAppearance(card.id, card.name, TileColors.PALETTE[0], LogoChoice.Automatic) }
 
         waitForGoneDescription(logo)
     }

@@ -39,8 +39,6 @@ internal class FakeCardDao : CardDao {
 
     override suspend fun updatePosition(id: Long, position: Int): Int = update(id) { it.copy(position = position) }
 
-    override suspend fun updateColor(id: Long, color: Int?): Int = update(id) { it.copy(color = color) }
-
     override suspend fun updateAppearance(id: Long, name: String, color: Int?, logo: String?): Int =
         update(id) { it.copy(name = name, color = color, logo = logo) }
 
