@@ -51,6 +51,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -281,6 +282,35 @@ class CodeActivityTest {
         composeRule.onNodeWithTag(TAG_CODE_TILE, useUnmergedTree = true).assertIsDisplayed()
         assertEquals(card.code, readCode(BarcodeFormat.EAN_13))
         assertNumberShown(card)
+        scenario.close()
+    }
+
+    @Test
+    fun tileCodeNumberAndButtonsAreStackedWithoutOverlapAndVisible() {
+        val card = cards.add("Esselunga ${UUID.randomUUID()}", ean13(), CodeFormat.EAN_13)
+        val scenario = launchCode(card.id)
+        waitForCode()
+
+        val tile = composeRule.onNodeWithTag(TAG_CODE_TILE, useUnmergedTree = true)
+        val code = composeRule.onNodeWithTag(TAG_CODE)
+        val number = composeRule.onNodeWithText(card.code)
+        val buttons = composeRule.onNodeWithTag(TAG_FORMAT)
+        tile.assertIsDisplayed()
+        code.assertIsDisplayed()
+        number.assertIsDisplayed()
+        buttons.assertIsDisplayed()
+
+        val tileBox = tile.fetchSemanticsNode().boundsInRoot
+        val codeBox = code.fetchSemanticsNode().boundsInRoot
+        val numberBox = number.fetchSemanticsNode().boundsInRoot
+        val buttonsBox = buttons.fetchSemanticsNode().boundsInRoot
+        // In ordine dall'alto in basso, senza sovrapposizioni.
+        assertTrue("tessera sopra il codice", tileBox.bottom <= codeBox.top)
+        assertTrue("numero sotto il codice", codeBox.bottom <= numberBox.top)
+        assertTrue("pulsanti sotto il numero", numberBox.bottom <= buttonsBox.top)
+        // Il numero è subito sotto il codice: al più circa 32 dp di distanza.
+        val density = context.resources.displayMetrics.density
+        assertTrue("numero vicino al codice", numberBox.top - codeBox.bottom <= 32f * density)
         scenario.close()
     }
 

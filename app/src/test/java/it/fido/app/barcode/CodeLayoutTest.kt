@@ -1,9 +1,11 @@
 package it.fido.app.barcode
 
 import com.google.zxing.common.BitMatrix
+import it.fido.app.barcode.CodeBitmap.Orientation
 import it.fido.app.domain.CodeFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -12,7 +14,7 @@ class CodeLayoutTest {
     private val limit = CodeBitmap.moduleLimit(420f, 420f, 420)
     private val ean13 = CodeEncoder.encode("4006381333931", CodeFormat.EAN_13)
 
-    // --- altezza della tessera ---
+    // --- altezza della tessera e soglia delle barre ---
 
     @Test
     fun tileHeight_isWidthOverOnePointSixWhenThatIsTheSmallerOne() {
@@ -41,20 +43,33 @@ class CodeLayoutTest {
     // --- decisione: EAN-13 ---
 
     @Test
-    fun ean13InATallScreenShowsTheTile() {
+    fun ean13InATallScreenShowsTheTileAndAFrameAroundTheCode() {
         val plan = plan(ean13, CodeFormat.EAN_13, width = 1080, height = 1400)
         assertTrue(plan.showTile)
         assertEquals(420, plan.tileHeightPx)
-        assertEquals(1400 - 420 - GAP - RESERVED, plan.codeHeightPx)
+        // EAN-13 a 7 px: barre 368 px, fascia cifre 63 px. Riquadro = margine + codice + numero.
+        assertEquals(431, plan.codeFit!!.size.height)
+        assertEquals(TOP + 431 + CHROME, plan.frameHeightPx)
+        assertEquals(TOP, plan.topGapPx)
     }
 
     @Test
-    fun ean13InALowScreenHidesTheTileAndKeepsTheCodeSpace() {
+    fun ean13InALowScreenHidesTheTileAndKeepsTheCodeWhole() {
         // Con la tessera le barre scendono sotto 1,5 cm: il codice ha la precedenza.
         val plan = plan(ean13, CodeFormat.EAN_13, width = 1080, height = 600)
         assertFalse(plan.showTile)
         assertEquals(0, plan.tileHeightPx)
-        assertEquals(600 - RESERVED, plan.codeHeightPx)
+        assertEquals(431, plan.codeFit!!.size.height)
+        assertEquals(368, plan.codeFit.barHeight)
+    }
+
+    @Test
+    fun topGapShrinksWhenTheSpaceIsShort() {
+        // Spazio per il codice 441: il codice (431) lascia 10 px sopra, meno dei 40 del margine pieno.
+        val plan = plan(ean13, CodeFormat.EAN_13, width = 1080, height = 541)
+        assertFalse(plan.showTile)
+        assertEquals(10, plan.topGapPx)
+        assertEquals(541, plan.frameHeightPx)
     }
 
     // --- decisione: lineari ruotati e QR ---
@@ -62,51 +77,79 @@ class CodeLayoutTest {
     @Test
     fun longCode128RotatedHidesTheTile() {
         // Senza tessera il codice è ruotato con fattore 2; con la tessera il fattore scende a 1.
-        val matrix = BitMatrix(600, 1)
-        val plan = plan(matrix, CodeFormat.CODE_128, width = 1080, height = 1800)
+        val plan = plan(BitMatrix(600, 1), CodeFormat.CODE_128, width = 1080, height = 1800)
         assertFalse(plan.showTile)
+        assertEquals(Orientation.ROTATED, plan.codeFit!!.orientation)
+        assertEquals(2, plan.codeFit.factor)
     }
 
     @Test
     fun qrThatWouldShrinkHidesTheTile() {
         // Senza tessera il fattore è 32; con la tessera lo spazio scende e il fattore diventa 27.
-        val matrix = BitMatrix(33, 33)
-        val plan = plan(matrix, CodeFormat.QR, width = 1080, height = 1500)
+        val plan = plan(BitMatrix(33, 33), CodeFormat.QR, width = 1080, height = 1500)
         assertFalse(plan.showTile)
+        assertEquals(32, plan.codeFit!!.factor)
     }
 
     @Test
     fun qrThatKeepsItsFactorShowsTheTile() {
-        val matrix = BitMatrix(33, 33)
-        val plan = plan(matrix, CodeFormat.QR, width = 1080, height = 3000)
+        val plan = plan(BitMatrix(33, 33), CodeFormat.QR, width = 1080, height = 3000)
         assertTrue(plan.showTile)
         assertEquals(675, plan.tileHeightPx)
+        assertEquals(32, plan.codeFit!!.factor)
+    }
+
+    // --- dimensioni previste e reali coincidono ---
+
+    @Test
+    fun codeFitIsStableWhenTheBitmapIsRenderedInItsOwnHeight() {
+        // Il bitmap si genera con l'altezza del Fit scelto: ricalcolando il Fit con quell'altezza
+        // si ottiene la stessa dimensione, così il riquadro e l'immagine misurano uguale.
+        val cases = listOf(
+            Triple(ean13, CodeFormat.EAN_13, 1400),
+            Triple(ean13, CodeFormat.EAN_13, 600),
+            Triple(BitMatrix(600, 1), CodeFormat.CODE_128, 1800),
+            Triple(BitMatrix(33, 33), CodeFormat.QR, 3000),
+        )
+        for ((matrix, format, height) in cases) {
+            val plan = plan(matrix, format, width = 1080, height = height)
+            val fit = plan.codeFit!!
+            val again = CodeBitmap.fit(matrix, format, 1080, fit.size.height, limit)!!
+            assertEquals("$format a altezza $height", fit.size, again.size)
+            assertEquals("$format a altezza $height", fit.orientation, again.orientation)
+        }
     }
 
     // --- casi limite ---
 
     @Test
-    fun withoutAMatrixNoTileAndTheWholeSpaceIsForTheCode() {
-        val plan = CodeLayout.plan(null, CodeFormat.EAN_13, 1080, 1400, RESERVED, GAP, limit, 420f)
+    fun withoutAMatrixNoTileAndTheFrameShowsOnlyTheMessageAndTheNumber() {
+        val plan = CodeLayout.plan(null, CodeFormat.EAN_13, 1080, 1400, NUMBER, MARGIN, TOP, TILE_GAP, MESSAGE, limit, 420f)
         assertFalse(plan.showTile)
-        assertEquals(1400 - RESERVED, plan.codeHeightPx)
+        assertNull(plan.codeFit)
+        assertEquals(MESSAGE + CHROME, plan.frameHeightPx)
     }
 
     @Test
-    fun reservedSpaceLargerThanTheScreenGivesNoCodeSpace() {
+    fun codeThatDoesNotFitGivesAFrameForTheMessageAndTheNumber() {
         val plan = plan(ean13, CodeFormat.EAN_13, width = 1080, height = 50)
         assertFalse(plan.showTile)
-        assertEquals(0, plan.codeHeightPx)
+        assertNull(plan.codeFit)
+        assertEquals(50, plan.frameHeightPx)
     }
 
     private fun plan(matrix: BitMatrix, format: CodeFormat, width: Int, height: Int) =
-        CodeLayout.plan(matrix, format, width, height, RESERVED, GAP, limit, 420f)
+        CodeLayout.plan(matrix, format, width, height, NUMBER, MARGIN, TOP, TILE_GAP, MESSAGE, limit, 420f)
 
     private companion object {
-        /** Spazio del numero e dei margini nel test. */
-        const val RESERVED = 100
+        /** Altezza del numero, margine sopra e sotto di lui, margine sopra il codice, spazio tessera-riquadro. */
+        const val NUMBER = 84
+        const val MARGIN = 8
+        const val TOP = 40
+        const val TILE_GAP = 32
+        const val MESSAGE = 60
 
-        /** Spazio tra tessera e riquadro nel test. */
-        const val GAP = 32
+        /** Numero e margini insieme: quello che il riquadro aggiunge al codice. */
+        const val CHROME = NUMBER + 2 * MARGIN
     }
 }

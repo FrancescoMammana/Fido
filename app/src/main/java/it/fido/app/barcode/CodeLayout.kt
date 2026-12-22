@@ -27,8 +27,17 @@ object CodeLayout {
     /** La tessera occupa al più questa quota dello spazio disponibile, in percentuale. */
     private const val TILE_MAX_PERCENT = 30
 
-    /** Esito della pianificazione: se la tessera si mostra, la sua altezza, e l'altezza del riquadro del codice. */
-    data class Plan(val showTile: Boolean, val tileHeightPx: Int, val codeHeightPx: Int)
+    /**
+     * Esito della pianificazione: se la tessera si mostra e la sua altezza; la disposizione del codice
+     * ([codeFit], `null` se non entra); il margine sopra il codice e l'altezza del riquadro.
+     */
+    data class Plan(
+        val showTile: Boolean,
+        val tileHeightPx: Int,
+        val codeFit: Fit?,
+        val topGapPx: Int,
+        val frameHeightPx: Int,
+    )
 
     /**
      * Altezza della tessera: larghezza diviso 1,6, al più il 30% dell'altezza disponibile. Zero se non c'è spazio.
@@ -60,31 +69,57 @@ object CodeLayout {
     }
 
     /**
-     * Piano della schermata del codice nello spazio [width] x [height] (pixel). [reservedBelowCodePx] è lo
-     * spazio del numero e dei margini del riquadro, [gapPx] quello tra tessera e riquadro. Con [matrix]
-     * `null` (codice non codificabile) la tessera non si mostra.
+     * Piano della schermata del codice nello spazio [width] x [height] (pixel).
+     *
+     * - [numberPx] è l'altezza del numero, [marginPx] il margine sopra e sotto di lui, dentro il riquadro.
+     * - [topGapPx] è il margine bianco sopra il codice, dentro il riquadro: si riduce se lo spazio non basta.
+     * - [tileGapPx] è lo spazio tra tessera e riquadro; [messagePx] l'altezza del messaggio «codice troppo
+     *   grande», quando il codice non entra.
+     *
+     * [Plan.codeFit] è la disposizione del codice scelta: il bitmap va generato con la sua altezza, così
+     * dimensioni previste e reali coincidono. Il riquadro è alto margine + codice + numero, e mai più dello
+     * spazio. Con [matrix] `null` la tessera non si mostra.
      */
     fun plan(
         matrix: BitMatrix?,
         format: CodeFormat,
         width: Int,
         height: Int,
-        reservedBelowCodePx: Int,
-        gapPx: Int,
+        numberPx: Int,
+        marginPx: Int,
+        topGapPx: Int,
+        tileGapPx: Int,
+        messagePx: Int,
         limit: ModuleLimit,
         verticalDpi: Float,
     ): Plan {
-        val codeWithoutTile = (height - reservedBelowCodePx).coerceAtLeast(0)
-        if (matrix == null) return Plan(showTile = false, tileHeightPx = 0, codeHeightPx = codeWithoutTile)
+        val chrome = numberPx + 2 * marginPx
+        val noFit = Plan(
+            showTile = false,
+            tileHeightPx = 0,
+            codeFit = null,
+            topGapPx = 0,
+            frameHeightPx = minOf(messagePx + chrome, height).coerceAtLeast(0),
+        )
+        if (matrix == null) return noFit
         val tile = tileHeightPx(width, height)
-        val codeWithTile = (height - tile - gapPx - reservedBelowCodePx).coerceAtLeast(0)
-        val without = fitIn(matrix, format, width, codeWithoutTile, limit)
-        val with = if (tile > 0) fitIn(matrix, format, width, codeWithTile, limit) else null
-        return if (showTile(without, with, format, minBarPx(verticalDpi))) {
-            Plan(showTile = true, tileHeightPx = tile, codeHeightPx = codeWithTile)
-        } else {
-            Plan(showTile = false, tileHeightPx = 0, codeHeightPx = codeWithoutTile)
-        }
+        val spaceWithout = (height - chrome).coerceAtLeast(0)
+        val spaceWith = (height - tile - tileGapPx - chrome).coerceAtLeast(0)
+        val without = fitIn(matrix, format, width, spaceWithout, limit)
+        val with = if (tile > 0) fitIn(matrix, format, width, spaceWith, limit) else null
+        val useTile = showTile(without, with, format, minBarPx(verticalDpi))
+        val fit = (if (useTile) with else without) ?: return noFit
+        val space = if (useTile) spaceWith else spaceWithout
+        val tileHeight = if (useTile) tile else 0
+        // Il margine sopra il codice non toglie spazio al codice: si riduce, al più fino a zero.
+        val top = minOf(topGapPx, space - fit.size.height).coerceAtLeast(0)
+        return Plan(
+            showTile = useTile,
+            tileHeightPx = tileHeight,
+            codeFit = fit,
+            topGapPx = top,
+            frameHeightPx = top + fit.size.height + chrome,
+        )
     }
 
     private fun fitIn(matrix: BitMatrix, format: CodeFormat, width: Int, height: Int, limit: ModuleLimit): Fit? =

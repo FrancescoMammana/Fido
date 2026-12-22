@@ -133,6 +133,12 @@ private const val NUMBER_MAX_LINES = 3
 /** Margine sopra e sotto il numero, dentro il riquadro. */
 private const val NUMBER_MARGIN_DP = 8
 
+/** Margine bianco sopra il codice, dentro il riquadro: si riduce se lo spazio non basta. */
+private const val TOP_GAP_DP = 16
+
+/** Spazio intorno al messaggio «codice troppo grande». */
+private const val MESSAGE_PADDING_DP = 16
+
 /** Spazio tra tessera e riquadro del codice. */
 private const val TILE_GAP_DP = 12
 
@@ -303,10 +309,10 @@ private fun displayModuleLimit(context: Context): CodeBitmap.ModuleLimit {
 }
 
 /**
- * Area della tessera e del riquadro del codice. Lo spazio si misura una volta sola, qui: tessera e
- * codice si decidono nella stessa composizione ([CodeLayout.plan]), e il bitmap si genera una volta per
- * misura. Il numero si misura con il testo vero, che può andare su più righe, così codice, numero e
- * margini stanno nello spazio e non si sovrappongono.
+ * Area della tessera e del riquadro del codice. Lo spazio si misura una volta sola, qui: il piano
+ * ([CodeLayout.plan]) decide tessera, disposizione del codice e altezza del riquadro nella stessa
+ * composizione. Il bitmap si genera una volta per piano, con l'altezza del Fit scelto, così dimensioni
+ * previste e reali coincidono. Il numero e il messaggio si misurano con il testo vero.
  */
 @Composable
 private fun CodeArea(card: Card, modifier: Modifier) {
@@ -315,6 +321,8 @@ private fun CodeArea(card: Card, modifier: Modifier) {
     val verticalDpi = rememberVerticalDpi()
     val textMeasurer = rememberTextMeasurer()
     val numberStyle = MaterialTheme.typography.titleLarge
+    val messageStyle = MaterialTheme.typography.bodyLarge
+    val messageText = stringResource(R.string.code_too_large)
     // La matrice serve alla decisione sulla tessera; il bitmap la ricodifica in background.
     val matrix = remember(card.code, card.format) {
         try {
@@ -330,7 +338,9 @@ private fun CodeArea(card: Card, modifier: Modifier) {
         val widthPx = with(density) { areaWidth.roundToPx() }
         val heightPx = with(density) { areaHeight.roundToPx() }
         val marginPx = with(density) { NUMBER_MARGIN_DP.dp.roundToPx() }
-        val gapPx = with(density) { TILE_GAP_DP.dp.roundToPx() }
+        val topGapPx = with(density) { TOP_GAP_DP.dp.roundToPx() }
+        val tileGapPx = with(density) { TILE_GAP_DP.dp.roundToPx() }
+        val messagePadPx = with(density) { MESSAGE_PADDING_DP.dp.roundToPx() }
         val numberPx = if (widthPx > 0) {
             textMeasurer.measure(
                 text = card.code,
@@ -342,17 +352,38 @@ private fun CodeArea(card: Card, modifier: Modifier) {
         } else {
             0
         }
-        val reservedPx = numberPx + 2 * marginPx
-        val plan = CodeLayout.plan(matrix, card.format, widthPx, heightPx, reservedPx, gapPx, limit, verticalDpi)
-        val codeHeightPx = plan.codeHeightPx
-        val frameHeightPx = (codeHeightPx + reservedPx).coerceAtMost(heightPx)
+        val messagePx = if (widthPx > 0) {
+            textMeasurer.measure(
+                text = messageText,
+                style = messageStyle,
+                constraints = Constraints(maxWidth = (widthPx - 2 * messagePadPx).coerceAtLeast(1)),
+            ).size.height + 2 * messagePadPx
+        } else {
+            0
+        }
+        val plan = CodeLayout.plan(
+            matrix = matrix,
+            format = card.format,
+            width = widthPx,
+            height = heightPx,
+            numberPx = numberPx,
+            marginPx = marginPx,
+            topGapPx = topGapPx,
+            tileGapPx = tileGapPx,
+            messagePx = messagePx,
+            limit = limit,
+            verticalDpi = verticalDpi,
+        )
+        val fit = plan.codeFit
+        // Altezza dell'area del codice: quella del Fit, o quella del messaggio se il codice non entra.
+        val codeHeightPx = fit?.size?.height ?: messagePx
 
         val request = RenderRequest(
             cardId = card.id,
             code = card.code,
             format = card.format,
             widthPx = widthPx,
-            heightPx = codeHeightPx,
+            heightPx = if (fit != null) codeHeightPx else 0,
             limit = limit,
         )
         val rendered by produceState<Pair<RenderRequest, CodeRender>?>(null, request) {
@@ -367,7 +398,12 @@ private fun CodeArea(card: Card, modifier: Modifier) {
         // Il risultato vale solo per la richiesta corrente: niente immagine della carta precedente.
         val result = rendered?.takeIf { it.first == request }?.second
 
-        Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Con la tessera, tessera e riquadro stanno in alto; senza, il riquadro è centrato in verticale.
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = if (plan.showTile) Arrangement.Top else Arrangement.Center,
+        ) {
             if (plan.showTile) {
                 CodeTile(
                     card = card,
@@ -380,34 +416,38 @@ private fun CodeArea(card: Card, modifier: Modifier) {
                 card = card,
                 result = result,
                 width = areaWidth,
-                height = with(density) { frameHeightPx.toDp() },
+                topGap = with(density) { plan.topGapPx.toDp() },
                 codeHeight = with(density) { codeHeightPx.toDp() },
+                frameHeight = with(density) { plan.frameHeightPx.toDp() },
                 numberStyle = numberStyle,
+                messageStyle = messageStyle,
             )
         }
     }
 }
 
 /**
- * Riquadro bianco con il codice e, sotto, il numero. Il bordo e gli angoli stanno fuori dal riquadro,
- * nel margine dello schermo: non tolgono spazio al codice. Un tocco su codice e numero non chiude la
- * schermata: il tocco è consumato qui.
+ * Riquadro bianco con il margine sopra il codice, il codice e, sotto, il numero. Il bordo e gli angoli
+ * stanno fuori dal riquadro, nel margine dello schermo. Un tocco su codice e numero non chiude la
+ * schermata: il tocco è consumato qui. Lo spazio sotto il riquadro non consuma i tocchi: chiude.
  */
 @Composable
 private fun CodeFrame(
     card: Card,
     result: CodeRender?,
     width: Dp,
-    height: Dp,
+    topGap: Dp,
     codeHeight: Dp,
+    frameHeight: Dp,
     numberStyle: TextStyle,
+    messageStyle: TextStyle,
 ) {
     val density = LocalDensity.current
     val numberDescription = stringResource(R.string.code_number_description, card.name, card.code)
     Column(
         modifier = Modifier
             .width(width)
-            .height(height)
+            .height(frameHeight)
             .drawBehind {
                 val radius = FRAME_RADIUS_DP.dp.toPx()
                 val border = FRAME_BORDER_DP.dp.toPx()
@@ -425,6 +465,7 @@ private fun CodeFrame(
             .pointerInput(Unit) { detectTapGestures(onTap = {}) },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Spacer(Modifier.height(topGap))
         Box(
             modifier = Modifier.fillMaxWidth().height(codeHeight).clipToBounds(),
             contentAlignment = Alignment.Center,
@@ -449,9 +490,9 @@ private fun CodeFrame(
                 }
                 CodeRender.Unavailable -> Text(
                     text = stringResource(R.string.code_too_large),
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(MESSAGE_PADDING_DP.dp),
                     color = Color.Black,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = messageStyle,
                     textAlign = TextAlign.Center,
                 )
                 null -> Unit
@@ -473,8 +514,9 @@ private fun CodeFrame(
 }
 
 /**
- * Tessera della carta, sopra il riquadro: bianca con logo, oppure del colore della carta con il nome.
- * È decorativa (il nome è nel titolo) e non consuma i tocchi: un tocco sulla tessera chiude come lo sfondo.
+ * Tessera della carta, sopra il riquadro: con il logo mostra solo il logo grande (il nome è nel titolo),
+ * senza logo è del colore della carta con il nome. È decorativa e non consuma i tocchi: un tocco sulla
+ * tessera chiude come lo sfondo.
  */
 @Composable
 private fun CodeTile(card: Card, width: Dp, height: Dp) {
@@ -487,6 +529,7 @@ private fun CodeTile(card: Card, width: Dp, height: Dp) {
         nameStyle = MaterialTheme.typography.headlineSmall,
         logoNameStyle = MaterialTheme.typography.titleMedium,
         emptyLabel = stringResource(R.string.color_preview_placeholder),
+        showNameWithLogo = false,
         modifier = Modifier.width(width).height(height).testTag(TAG_CODE_TILE),
     )
 }
