@@ -28,8 +28,10 @@ Ogni carta ha almeno:
 
 ## Schermata del codice
 
-- I codici lineari sono mostrati vicino alla misura standard (un modulo al più 0,40 mm), non ingranditi a tutta larghezza, con bianco attorno: un codice troppo grande si legge male da vicino.
+- I codici lineari sono mostrati vicino alla misura standard (un modulo al più 0,43 mm), non ingranditi a tutta larghezza, con bianco attorno: un codice troppo grande si legge male da vicino.
 - EAN-13, EAN-8 e UPC-A hanno la forma consueta: barre di inizio, centro e fine più lunghe e cifre sotto le barre.
+- In alto c'è la tessera della carta, grande, con il logo o con colore e nome; sotto, un riquadro bianco con codice e numero, in uno stile simile alle carte di Klarna. Se lo spazio non basta la tessera non si mostra: il codice ha la precedenza.
+- Dalla schermata si apre "Modifica carta", dove si cambiano nome, logo e colore senza eliminare la carta. Il codice e la posizione non cambiano.
 - Dalla schermata si può cambiare il formato di una carta salvata, tra quelli validi per il suo codice, senza eliminarla.
 
 ## Ordine delle carte
@@ -44,14 +46,16 @@ Ogni carta ha almeno:
 - Ogni tessera ha un colore. Il testo sopra è scuro o bianco, quello che si legge meglio (contrasto di almeno 4,5:1).
 - Colore automatico: se il nome corrisponde a una delle catene più diffuse in Italia, il colore del marchio; altrimenti un colore di una tavolozza, sempre lo stesso per lo stesso nome.
 - Il catalogo delle catene è incluso nell'app (nomi, colori e, dove possibile, il logo): nessuna richiesta in rete.
-- L'utente può scegliere il colore dalla tavolozza o prenderlo da una foto del fronte della carta, quando aggiunge la carta e anche dopo, dalla schermata del codice. Può sempre tornare al colore automatico.
+- L'utente può scegliere il colore dalla tavolozza o prenderlo da una foto del fronte della carta, quando aggiunge la carta e anche dopo, da "Modifica carta". Può sempre tornare al colore automatico.
 - Il colore dalla foto è il colore principale della carta: si ignorano i bordi della foto e, se la carta è colorata, prevale il colore vivo su scritte, bianco e nero.
 
 ## Loghi delle catene
 
 - Per le catene del catalogo di cui si trova il logo su Wikimedia Commons, su Wikipedia o sul sito dell'azienda, il logo è incluso nell'app. Si preferiscono i loghi di pubblico dominio o CC0; su scelta del proprietario dell'app sono inclusi anche loghi con licenza CC BY-SA (con l'attribuzione in `docs/LOGHI.md`), loghi caricati su Wikipedia come marchi non liberi, loghi presi dai siti delle aziende (solo da pagine pubbliche, senza aggirare blocchi) e loghi forniti da lui come immagini, ricalcati in vettoriale. Per le altre resta la tessera colorata con il nome.
 - Una carta con colore automatico e logo disponibile ha la tessera bianca, in tema chiaro e scuro, con il logo al centro e il nome della carta sotto, in piccolo (serve a distinguere due carte della stessa catena).
-- Se l'utente sceglie un colore, la tessera torna colorata con il nome: il logo si vede solo con il colore automatico. Tornando ad "Automatico" il logo ricompare.
+- L'utente può scegliere il logo di ogni carta: "Automatico" (dal nome della carta), "Nessun logo" o quello di una catena del catalogo. Un logo scelto si vede sempre, qualunque siano nome e colore.
+- Con il logo automatico, se l'utente sceglie un colore la tessera torna colorata con il nome; tornando al colore automatico il logo ricompare. Il colore preso dalla foto con cui si aggiunge una carta è solo una proposta: non nasconde il logo di una catena riconosciuta.
+- Rinominando una carta il logo non si perde: se il nome nuovo non corrisponde a nessuna catena, resta quello mostrato prima.
 - Il logo compare nel widget, nella miniatura dell'elenco e nell'anteprima della scelta del colore. Per chi usa un lettore dello schermo la tessera si legge con il nome della carta, come prima.
 - I loghi sono marchi dei rispettivi titolari: si usano solo per riconoscere la propria carta. Fonte, licenza e attribuzione di ogni logo sono elencate in `docs/LOGHI.md`; un logo va tolto se il titolare lo chiede.
 

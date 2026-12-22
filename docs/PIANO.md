@@ -54,3 +54,5 @@ Le issue si svolgono in ordine, una alla volta. Le scrive Opus, le sviluppa il s
 | 36 | Loghi dai siti delle aziende e nuove catene | 59 chiavi con risorsa, nuove catene riconosciute | nessuno nuovo |
 | 40 | Loghi vettoriali per tutte le catene | 70 catene, tutte con logo e risorsa; cinque catene nuove riconosciute | ogni logo si carica e si disegna |
 | 42 | Codice a barre più facile da leggere in cassa | dimensione massima, guardie e cifre EAN/UPC, riconoscimento EAN-8 e UPC-A, cambio di formato | rilettura di EAN-13, EAN-8 e UPC-A, cambio di formato |
+| 44 | Logo a scelta e nome modificabile | scelta del logo, rinomina, ricerca nel catalogo, colore proposto dalla foto, aggiornamento della carta | migrazioni 2→3 e 1→3, modifica di nome e logo, logo scelto nel widget |
+| 45 | Schermata del codice con la tessera del logo | dimensione e altezza delle barre, quando mostrare la tessera | tessera con logo e senza, rilettura dei codici |
