@@ -16,9 +16,9 @@ class CodeBitmapStandardTest {
     // --- massimo per modulo: pixel per millimetro ---
 
     @Test
-    fun maxModulePx_fourHundredDpiIsSixPixelsUnderFourTenthsOfAMillimetre() {
-        // 420 dpi = 16,5 px/mm: 0,40 mm sono 6,6 px, quindi 6.
-        assertEquals(6, CodeBitmap.maxModulePx(420f))
+    fun maxModulePx_fourHundredDpiIsSevenPixelsUnderFortyThreeHundredthsOfAMillimetre() {
+        // 420 dpi = 16,5 px/mm: 0,43 mm sono 7,1 px, quindi 7.
+        assertEquals(7, CodeBitmap.maxModulePx(420f))
     }
 
     @Test
@@ -41,33 +41,33 @@ class CodeBitmapStandardTest {
 
     @Test
     fun moduleLimit_xdpiUnreliableUsesDensityForHorizontal() {
-        // xdpi = 1000 è fuori tolleranza: il massimo orizzontale viene da densityDpi (420 → 6).
-        assertEquals(6, CodeBitmap.moduleLimit(xdpi = 1000f, ydpi = 420f, densityDpi = 420).horizontalPx)
+        // xdpi = 1000 è fuori tolleranza: il massimo orizzontale viene da densityDpi (420 → 7).
+        assertEquals(7, CodeBitmap.moduleLimit(xdpi = 1000f, ydpi = 420f, densityDpi = 420).horizontalPx)
     }
 
     @Test
     fun moduleLimit_rotatedUsesYdpiWhenReliable() {
-        // ydpi = 350 è entro il 25% da 420: a 350 dpi 0,40 mm sono 5,5 px, quindi 5. xdpi = 420 dà 6.
+        // ydpi = 350 è entro il 25% da 420: a 350 dpi 0,43 mm sono 5,9 px, quindi 5. xdpi = 420 dà 7.
         val limit = CodeBitmap.moduleLimit(xdpi = 420f, ydpi = 350f, densityDpi = 420)
-        assertEquals(6, limit.horizontalPx)
+        assertEquals(7, limit.horizontalPx)
         assertEquals(5, limit.rotatedPx)
     }
 
     @Test
     fun moduleLimit_rotatedFallsBackToDensityWhenYdpiUnreliable() {
-        // ydpi = 100 è fuori tolleranza: si usa 420 (6).
-        assertEquals(6, CodeBitmap.moduleLimit(xdpi = 420f, ydpi = 100f, densityDpi = 420).rotatedPx)
+        // ydpi = 100 è fuori tolleranza: si usa 420 (7).
+        assertEquals(7, CodeBitmap.moduleLimit(xdpi = 420f, ydpi = 100f, densityDpi = 420).rotatedPx)
     }
 
     // --- dimensione dei lineari ---
 
     @Test
-    fun fit_ean13At420DpiUsesFactorSixNotEight() {
-        // 117 moduli in 992 px: lo spazio darebbe 8, il massimo a 420 dpi lo porta a 6.
+    fun fit_ean13At420DpiUsesFactorSevenNotEight() {
+        // 117 moduli in 992 px: lo spazio darebbe 8, il massimo a 420 dpi lo porta a 7.
         val matrix = CodeEncoder.encode("4006381333931", CodeFormat.EAN_13)
         val fit = CodeBitmap.fit(matrix, CodeFormat.EAN_13, 992, 1920, CodeBitmap.moduleLimit(420f, 420f, 420))!!
-        assertEquals(6, fit.factor)
-        assertEquals(117 * 6, fit.size.width)
+        assertEquals(7, fit.factor)
+        assertEquals(117 * 7, fit.size.width)
     }
 
     @Test
@@ -77,7 +77,7 @@ class CodeBitmapStandardTest {
         val fit = CodeBitmap.fit(matrix, CodeFormat.CODE_128, 200, 300, CodeBitmap.ModuleLimit(6, 6))!!
         assertEquals(Orientation.HORIZONTAL, fit.orientation)
         assertEquals(5, fit.factor)
-        assertEquals(PixelSize(200, 120), fit.size)
+        assertEquals(PixelSize(200, 90), fit.size)
         assertTrue(fit.longModules.isEmpty())
     }
 
@@ -101,10 +101,10 @@ class CodeBitmapStandardTest {
     }
 
     @Test
-    fun fit_ean13BarsAreSixtyPercentOfCodeWidthEvenInAHighArea() {
+    fun fit_ean13BarsAreFortyFivePercentOfCodeWidthEvenInAHighArea() {
         val matrix = CodeEncoder.encode("4006381333931", CodeFormat.EAN_13)
         val fit = CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 2400, CodeBitmap.moduleLimit(420f, 420f, 420))!!
-        assertEquals(fit.size.width * 3 / 5, fit.barHeight)
+        assertEquals(fit.size.width * 45 / 100, fit.barHeight)
     }
 
     @Test
@@ -115,8 +115,8 @@ class CodeBitmapStandardTest {
         assertTrue(fit.size.height <= 340)
         assertEquals(340, fit.size.height)
         assertTrue(fit.barHeight >= 1)
-        assertEquals(30, fit.longExtension)
-        assertEquals(54, fit.digitBand)
+        assertEquals(35, fit.longExtension)
+        assertEquals(63, fit.digitBand)
     }
 
     @Test
@@ -151,8 +151,8 @@ class CodeBitmapStandardTest {
     }
 
     @Test
-    fun horizontalBarHeight_isSixtyPercentOfTheCodeWidth() {
-        assertEquals(421, CodeBitmap.horizontalBarHeight(702, 2000))
+    fun horizontalBarHeight_isFortyFivePercentOfTheCodeWidth() {
+        assertEquals(315, CodeBitmap.horizontalBarHeight(702, 2000))
     }
 
     // --- forma standard: moduli lunghi ---
@@ -313,9 +313,20 @@ class CodeBitmapStandardTest {
     fun fit_nullWhenBarsCannotFitAboveTheDigits() {
         val matrix = CodeEncoder.encode("4006381333931", CodeFormat.EAN_13)
         val limit = CodeBitmap.moduleLimit(420f, 420f, 420)
-        // La fascia cifre è di 54 px: con 50 px non resta spazio per le barre normali.
-        assertNull(CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 50, limit))
-        assertNotNull(CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 60, limit))
+        // La fascia cifre è di 63 px (9 moduli a 7 px): con 60 px non resta spazio per le barre normali.
+        assertNull(CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 60, limit))
+        assertNotNull(CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 70, limit))
+    }
+
+    @Test
+    fun fit_ean13At420DpiReadsBackWithZxingAtSevenPixels() {
+        val code = "4006381333931"
+        val matrix = CodeEncoder.encode(code, CodeFormat.EAN_13)
+        val fit = CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 2400, CodeBitmap.moduleLimit(420f, 420f, 420))!!
+        assertEquals(7, fit.factor)
+        val pixels = CodeBitmap.argbPixels(matrix, fit)
+        val result = ZxingTestReader.readPixels(pixels, fit.size.width, fit.size.height, BarcodeFormat.EAN_13)
+        assertEquals(code, result.text)
     }
 
     /** Bit della matrice dal modulo [start] per [count] moduli, come stringa di 0 e 1. */

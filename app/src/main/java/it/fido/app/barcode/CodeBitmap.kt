@@ -14,7 +14,7 @@ import kotlin.math.min
  *
  * - QR (matrice quadrata): ingrandimento di un fattore intero in entrambe le direzioni.
  * - Lineari orizzontali (matrice alta un modulo): ingrandimento intero in larghezza, con un massimo
- *   per modulo (vedi [maxModulePx]). Le barre sono alte il 60% della larghezza del codice, al più
+ *   per modulo (vedi [maxModulePx]). Le barre sono alte il 45% della larghezza del codice, al più
  *   l'altezza disponibile. EAN-13, EAN-8 e UPC-A hanno la forma standard: barre di guardia più
  *   lunghe e cifre sotto le barre (vedi [LinearStandard]).
  * - Lineari ruotati di 90°: le barre sono orizzontali, la lunghezza del codice segue l'altezza
@@ -30,8 +30,8 @@ object CodeBitmap {
     /** Sotto questo fattore intero in larghezza un lineare orizzontale è troppo stretto per essere letto. */
     private const val MIN_HORIZONTAL_FACTOR = 3
 
-    /** Modulo al più di questa misura, in millimetri: la misura nominale EAN è 0,33 mm. */
-    const val MAX_MODULE_MM = 0.40
+    /** Modulo al più di questa misura, in millimetri: la misura nominale EAN è 0,33 mm, lo standard arriva a 0,66 mm. */
+    const val MAX_MODULE_MM = 0.43
 
     /** Il massimo non scende mai sotto questo numero di pixel per modulo, se lo spazio lo consente. */
     const val MIN_MODULE_PX = 2
@@ -118,12 +118,12 @@ object CodeBitmap {
     }
 
     /**
-     * Altezza in pixel delle barre orizzontali: il 60% della larghezza del codice ([codeWidth]),
+     * Altezza in pixel delle barre orizzontali: il 45% della larghezza del codice ([codeWidth]),
      * al più [maxHeight], e almeno 1 pixel.
      */
     fun horizontalBarHeight(codeWidth: Int, maxHeight: Int): Int {
         require(codeWidth > 0 && maxHeight > 0) { "I massimi devono essere positivi" }
-        return minOf(maxHeight, maxOf(1, codeWidth * 3 / 5))
+        return minOf(maxHeight, maxOf(1, codeWidth * 45 / 100))
     }
 
     /**
@@ -277,6 +277,14 @@ object CodeBitmap {
         limit: ModuleLimit,
     ): Bitmap? {
         val fit = fit(matrix, format, maxWidth, maxHeight, limit) ?: return null
+        return render(matrix, format, code, fit)
+    }
+
+    /**
+     * Bitmap della disposizione [fit] già scelta, senza ricalcolarla: il piano della schermata decide una
+     * volta sola (orientamento e fattore), e il bitmap ha esattamente le dimensioni di [fit].
+     */
+    fun render(matrix: BitMatrix, format: CodeFormat, code: String, fit: Fit): Bitmap {
         // Bitmap mutabile per tutti i formati: Canvas lo richiede per disegnare le cifre. createBitmap(int[])
         // darebbe un bitmap immutabile su API 26. I pixel sono scritti 1:1, senza scalatura.
         val bitmap = createBitmap(fit.size.width, fit.size.height, Bitmap.Config.ARGB_8888)
