@@ -3,6 +3,7 @@ package it.fido.app.data
 import it.fido.app.domain.Card
 import it.fido.app.domain.CodeFormat
 import it.fido.app.domain.CodeRules
+import it.fido.app.domain.LogoChoice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -109,6 +110,20 @@ class CardRepository(
      */
     suspend fun setColor(id: Long, color: Int?): Boolean {
         val updated = dao.updateColor(id, color) > 0
+        if (updated) notifyChanged()
+        return updated
+    }
+
+    /**
+     * Cambia nome, colore e logo di una carta in un'unica transazione. Il nome è ripulito dagli spazi di
+     * contorno e rifiutato se vuoto. Codice, formato e posizione non cambiano. Restituisce `true` se la
+     * carta esiste e la modifica è stata scritta.
+     */
+    suspend fun updateAppearance(id: Long, name: String, color: Int?, logo: LogoChoice): Boolean {
+        val cleanName = name.trim()
+        if (cleanName.isEmpty()) return false
+        var updated = false
+        inTransaction { updated = dao.updateAppearance(id, cleanName, color, logo.toStored()) > 0 }
         if (updated) notifyChanged()
         return updated
     }

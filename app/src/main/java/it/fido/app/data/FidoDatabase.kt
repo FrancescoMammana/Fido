@@ -13,8 +13,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *
  * - Versione 1: nome, codice, formato.
  * - Versione 2: ordine scelto dall'utente (`position`) e colore della tessera (`color`).
+ * - Versione 3: logo scelto per la carta (`logo`), automatico per le carte esistenti.
  */
-@Database(entities = [CardEntity::class], version = 2, exportSchema = true)
+@Database(entities = [CardEntity::class], version = 3, exportSchema = true)
 abstract class FidoDatabase : RoomDatabase() {
 
     abstract fun cardDao(): CardDao
@@ -42,9 +43,16 @@ abstract class FidoDatabase : RoomDatabase() {
             }
         }
 
+        /** Aggiunge il logo scelto. Nessuna riga toccata: le carte esistenti restano con il logo automatico. */
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE cards ADD COLUMN logo TEXT")
+            }
+        }
+
         fun create(context: Context): FidoDatabase =
             Room.databaseBuilder(context.applicationContext, FidoDatabase::class.java, APP_DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

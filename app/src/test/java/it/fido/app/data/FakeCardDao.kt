@@ -41,6 +41,9 @@ internal class FakeCardDao : CardDao {
 
     override suspend fun updateColor(id: Long, color: Int?): Int = update(id) { it.copy(color = color) }
 
+    override suspend fun updateAppearance(id: Long, name: String, color: Int?, logo: String?): Int =
+        update(id) { it.copy(name = name, color = color, logo = logo) }
+
     override suspend fun updateFormat(id: Long, format: String): Int = update(id) { it.copy(format = format) }
 
     private fun update(id: Long, transform: (CardEntity) -> CardEntity): Int {
