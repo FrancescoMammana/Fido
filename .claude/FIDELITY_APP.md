@@ -26,6 +26,12 @@ Ogni carta ha almeno:
 - Funziona in tema chiaro e scuro.
 - Il widget si aggiorna subito dopo ogni modifica, senza bisogno di riavviare il telefono.
 
+## Schermata del codice
+
+- I codici lineari sono mostrati vicino alla misura standard (un modulo al più 0,40 mm), non ingranditi a tutta larghezza, con bianco attorno: un codice troppo grande si legge male da vicino.
+- EAN-13, EAN-8 e UPC-A hanno la forma consueta: barre di inizio, centro e fine più lunghe e cifre sotto le barre.
+- Dalla schermata si può cambiare il formato di una carta salvata, tra quelli validi per il suo codice, senza eliminarla.
+
 ## Ordine delle carte
 
 - L'ordine lo decide l'utente, non l'app: nell'elenco dell'app trascina una carta (dalla maniglia) nella posizione voluta. Il widget segue lo stesso ordine.
@@ -60,7 +66,7 @@ Ogni carta ha almeno:
 ## Aggiunta manuale
 
 - L'utente inserisce nome e codice.
-- L'app genera il codice a barre (Code 128 o EAN-13, a seconda della validità del codice inserito) oppure il QR code.
+- L'app genera il codice a barre (EAN-13, UPC-A o EAN-8 se lunghezza e cifra di controllo corrispondono, altrimenti Code 128) oppure il QR code.
 - Se il codice non è valido per il formato scelto, l'app lo segnala e non salva la carta.
 - Nello stesso modulo si sceglie il colore della tessera (vedi "Colore delle tessere").
 

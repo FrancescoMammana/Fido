@@ -53,3 +53,4 @@ Le issue si svolgono in ordine, una alla volta. Le scrive Opus, le sviluppa il s
 | 33 | Loghi senza licenza permissiva | 44 chiavi con risorsa, logo di Conad e Pam | nessuno nuovo |
 | 36 | Loghi dai siti delle aziende e nuove catene | 59 chiavi con risorsa, nuove catene riconosciute | nessuno nuovo |
 | 40 | Loghi vettoriali per tutte le catene | 70 catene, tutte con logo e risorsa; cinque catene nuove riconosciute | ogni logo si carica e si disegna |
+| 42 | Codice a barre più facile da leggere in cassa | dimensione massima, guardie e cifre EAN/UPC, riconoscimento EAN-8 e UPC-A, cambio di formato | rilettura di EAN-13, EAN-8 e UPC-A, cambio di formato |
