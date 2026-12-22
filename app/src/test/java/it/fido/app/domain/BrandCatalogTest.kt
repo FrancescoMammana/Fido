@@ -46,6 +46,18 @@ class BrandCatalogTest {
     }
 
     @Test
+    fun chainsAddedWithTheLastLogosAreRecognised() {
+        assertEquals("CHE 48", brandOf("CHE 48"))
+        assertEquals("CHE 48", brandOf("Che48 Shoes"))
+        assertEquals("Casa dell'acqua", brandOf("Casa dell'acqua"))
+        assertEquals("Casa dell'acqua", brandOf("Casa dell\u2019Acqua"))
+        assertEquals("DeN", brandOf("DeN"))
+        assertEquals("Quartieri", brandOf("Quartieri"))
+        assertEquals("Pollo & Friends", brandOf("Pollo & Friends"))
+        assertNull(brandOf("Denim"))
+    }
+
+    @Test
     fun emptyOrBlankNameMatchesNothing() {
         assertNull(brandOf(""))
         assertNull(brandOf("   "))
@@ -53,8 +65,8 @@ class BrandCatalogTest {
     }
 
     @Test
-    fun catalogHasSixtyFiveBrandsWithUniqueNames() {
-        assertEquals(65, BrandCatalog.BRANDS.size)
+    fun catalogHasSeventyBrandsWithUniqueNames() {
+        assertEquals(70, BrandCatalog.BRANDS.size)
         assertEquals(BrandCatalog.BRANDS.size, BrandCatalog.BRANDS.map { it.name }.toSet().size)
     }
 
@@ -84,9 +96,9 @@ class BrandCatalogTest {
     }
 
     @Test
-    fun logosAreUniqueAndCoverFiftyNineBrands() {
+    fun everyChainHasAUniqueLogo() {
         val keys = BrandCatalog.BRANDS.mapNotNull { it.logo }
-        assertEquals(59, keys.size)
+        assertEquals(70, keys.size)
         assertEquals(keys.size, keys.toSet().size)
     }
 
