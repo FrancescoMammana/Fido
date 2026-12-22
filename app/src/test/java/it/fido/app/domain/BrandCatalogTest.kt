@@ -74,9 +74,9 @@ class BrandCatalogTest {
     }
 
     @Test
-    fun logosAreUniqueAndCoverThirtySevenBrands() {
+    fun logosAreUniqueAndCoverFortyFourBrands() {
         val keys = BrandCatalog.BRANDS.mapNotNull { it.logo }
-        assertEquals(37, keys.size)
+        assertEquals(44, keys.size)
         assertEquals(keys.size, keys.toSet().size)
     }
 
