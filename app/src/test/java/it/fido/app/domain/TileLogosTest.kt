@@ -30,8 +30,16 @@ class TileLogosTest {
     }
 
     @Test
+    fun chainsWithFreeLicenseLogosShowTheirLogoWithAutomaticColor() {
+        assertEquals("conad", TileLogos.keyOf("Conad Carta Insieme", null))
+        assertEquals("pam", TileLogos.keyOf("Pam Panorama", null))
+        assertNull(TileLogos.keyOf("Conad Carta Insieme", 0xFF123456.toInt()))
+        assertNull(TileLogos.keyOf("Pam Panorama", 0xFF123456.toInt()))
+    }
+
+    @Test
     fun chainWithoutLogoShowsNoLogo() {
-        assertNull(TileLogos.keyOf("Conad", null))
+        assertNull(TileLogos.keyOf("Tigros", null))
     }
 
     @Test

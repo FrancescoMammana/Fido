@@ -1,20 +1,26 @@
 # Loghi delle catene
 
-I loghi in `app/src/main/res/drawable-nodpi/logo_*.webp` vengono da Wikimedia Commons e sono inclusi solo se la pagina del file li dichiara di pubblico dominio o CC0 (verifica del 21 dicembre 2026, ripetuta per le catene mancanti lo stesso giorno). Sono stati ritagliati, ridotti a 360×180 px al massimo e salvati in WebP senza perdita.
+I loghi in `app/src/main/res/drawable-nodpi/logo_*.webp` vengono da Wikimedia Commons e da Wikipedia in italiano. Sono stati ritagliati, ridotti a 360×180 px al massimo e salvati in WebP senza perdita. Prima sono stati presi solo loghi di pubblico dominio o CC0 (verifica del 21 dicembre 2026); il 22 dicembre 2026, su scelta del proprietario dell'app, sono stati aggiunti anche i loghi disponibili senza licenza permissiva: CC BY-SA 4.0 (Coal, Conad, Decò, con attribuzione all'autore indicato nella pagina del file) e marchi non liberi caricati su Wikipedia in italiano (Alì, Carrefour, Pam).
 
-I loghi restano marchi dei rispettivi titolari: Fido li usa solo per far riconoscere all'utente la propria carta. Il pubblico dominio riguarda il diritto d'autore, non il marchio.
+I loghi restano marchi dei rispettivi titolari: Fido li usa solo per far riconoscere all'utente la propria carta. Il pubblico dominio riguarda il diritto d'autore, non il marchio. I loghi segnati "Marchio, non libero" sono protetti anche dal diritto d'autore: Wikipedia li ospita a titolo di uso informativo, e il loro uso in Fido non ha un'autorizzazione dei titolari. Vanno tolti se un titolare lo chiede.
 
-Le catene del catalogo non elencate qui non hanno un logo con licenza libera su Commons, o l'immagine trovata non era quella della catena italiana: per loro resta la tessera colorata.
+Le catene del catalogo non elencate qui non hanno un logo su Commons o su Wikipedia, o l'immagine trovata non era quella giusta: per loro resta la tessera colorata.
 
-| Catena | Chiave | File su Wikimedia Commons | Licenza |
+| Catena | Chiave | File | Licenza |
 |---|---|---|---|
 | Acqua & Sapone | `acqua_sapone` | [ACQUA & SAPONE Logo.svg](https://commons.wikimedia.org/wiki/File:ACQUA_%26_SAPONE_Logo.svg) | Pubblico dominio |
+| Alì | `ali` | [Logo Alì supermercati.png](https://it.wikipedia.org/wiki/File:Logo_Al%C3%AC_supermercati.png) | Marchio, non libero (Wikipedia in italiano) |
 | Bennet | `bennet` | [Logo Bennet.svg](https://commons.wikimedia.org/wiki/File:Logo_Bennet.svg) | Pubblico dominio |
 | Brico io | `brico_io` | [Brico Io - logo (Italy, 2014-).svg](https://commons.wikimedia.org/wiki/File:Brico_Io_-_logo_(Italy,_2014-).svg) | Pubblico dominio |
 | Bricocenter | `bricocenter` | [Bricocenter - logo (Italy, 2016-).svg](https://commons.wikimedia.org/wiki/File:Bricocenter_-_logo_(Italy,_2016-).svg) | Pubblico dominio |
+| Carrefour | `carrefour` | [Carrefour nuovo logo.png](https://it.wikipedia.org/wiki/File:Carrefour_nuovo_logo.png) | Marchio, non libero (Wikipedia in italiano) |
+| Coal | `coal` | [Logo COAL 2019.png](https://commons.wikimedia.org/wiki/File:Logo_COAL_2019.png) | CC BY-SA 4.0, autrice Michela Aquili |
+| Coin | `coin` | [Coin logo.png](https://commons.wikimedia.org/wiki/File:Coin_logo.png) | Pubblico dominio |
+| Conad | `conad` | [Italian Conad Logo Italia.png](https://commons.wikimedia.org/wiki/File:Italian_Conad_Logo_Italia.png) | CC BY-SA 4.0, autore Hpmachine |
 | Coop | `coop` | [Coop Italia logo.svg](https://commons.wikimedia.org/wiki/File:Coop_Italia_logo.svg) | Pubblico dominio |
 | Crai | `crai` | [CRAI logo.svg](https://commons.wikimedia.org/wiki/File:CRAI_logo.svg) | Pubblico dominio |
 | Decathlon | `decathlon` | [Decathlon - logo (1990-2024).svg](https://commons.wikimedia.org/wiki/File:Decathlon_-_logo_(1990-2024).svg) | Pubblico dominio |
+| Decò | `deco` | [Logo decò.png](https://commons.wikimedia.org/wiki/File:Logo_dec%C3%B2.png) | CC BY-SA 4.0, autore Multicedi srl |
 | Despar | `despar` | [DESPAR-Logo.svg](https://commons.wikimedia.org/wiki/File:DESPAR-Logo.svg) | Pubblico dominio |
 | Douglas | `douglas` | [Douglas Logo 06.2018.svg](https://commons.wikimedia.org/wiki/File:Douglas_Logo_06.2018.svg) | Pubblico dominio |
 | Esselunga | `esselunga` | [Esselunga logo.png](https://commons.wikimedia.org/wiki/File:Esselunga_logo.png) | CC0 1.0 |
@@ -37,6 +43,7 @@ Le catene del catalogo non elencate qui non hanno un logo con licenza libera su 
 | NaturaSì | `naturasi` | [Naturasì Logo.svg](https://commons.wikimedia.org/wiki/File:Naturas%C3%AC_Logo.svg) | Pubblico dominio |
 | OBI | `obi` | [Obi.svg](https://commons.wikimedia.org/wiki/File:Obi.svg) | Pubblico dominio |
 | OVS | `ovs` | [OVS logo 2014.svg](https://commons.wikimedia.org/wiki/File:OVS_logo_2014.svg) | Pubblico dominio |
+| Pam | `pam` | [Logo PAM.png](https://it.wikipedia.org/wiki/File:Logo_PAM.png) | Marchio, non libero (Wikipedia in italiano) |
 | Payback | `payback` | [Payback Logo.svg](https://commons.wikimedia.org/wiki/File:Payback_Logo.svg) | Pubblico dominio |
 | Penny | `penny` | [Penny-Logo.svg](https://commons.wikimedia.org/wiki/File:Penny-Logo.svg) | Pubblico dominio |
 | Q8 | `q8` | [Q8 logo.svg](https://commons.wikimedia.org/wiki/File:Q8_logo.svg) | Pubblico dominio |
@@ -45,6 +52,9 @@ Le catene del catalogo non elencate qui non hanno un logo con licenza libera su 
 | Todis | `todis` | [NEW Logo Todis.svg](https://commons.wikimedia.org/wiki/File:NEW_Logo_Todis.svg) | Pubblico dominio |
 | Unes | `unes` | [UNES Supermercati.svg](https://commons.wikimedia.org/wiki/File:UNES_Supermercati.svg) | Pubblico dominio |
 | Unieuro | `unieuro` | [Logo Unieuro.png](https://commons.wikimedia.org/wiki/File:Logo_Unieuro.png) | Pubblico dominio |
-Per aggiungere un logo: verificare la licenza sulla pagina del file, salvare `logo_<chiave>.webp` con le stesse regole, aggiungere la chiave alla catena in `BrandCatalog` e la riga a questa tabella.
 
-Scartati nella seconda ricerca: Pam (su Commons c'è solo il logo dell'insegna Panorama), Giunti (logo della casa editrice, non delle librerie Giunti al Punto), Conad e Coal (solo CC BY-SA, che richiede attribuzione e condivisione allo stesso modo), Alì (immagine non della catena), Coin e Limoni (immagini troppo piccole). Per Carrefour, Tigros, Il Gigante, Decò, Basko, Kasanova, Tigotà, Caddy's, Pinalli, Toys Center, Arcaplanet e Isola dei Tesori non c'è un logo di pubblico dominio o CC0 utilizzabile.
+Per aggiungere un logo: verificare e annotare la licenza sulla pagina del file, salvare `logo_<chiave>.webp` con le stesse regole, aggiungere la chiave alla catena in `BrandCatalog` e la riga a questa tabella.
+
+Restano senza logo, perché non c'è un'immagine su Commons o su Wikipedia, o quella trovata non va bene: Giunti (c'è solo il logo della casa editrice, non delle librerie Giunti al Punto), Limoni (immagine troppo piccola e non scaricabile), Tigros, Il Gigante, Basko, Kasanova, Tigotà, Caddy's, Pinalli, Toys Center, Arcaplanet e Isola dei Tesori.
+
+Le licenze CC BY-SA chiedono di citare l'autore e di distribuire le modifiche con la stessa licenza: l'autore è nella tabella e nella pagina del file collegata, e i file `logo_coal.webp`, `logo_conad.webp` e `logo_deco.webp` (ritagliati e ridotti) sono distribuiti con la stessa licenza CC BY-SA 4.0.
