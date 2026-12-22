@@ -45,7 +45,7 @@ object BrandCatalog {
         Brand("Iper", listOf("iper", "iper la grande i", "la grande i"), 0xFFE30613.toInt(), logo = "iper"),
         Brand("Tigros", listOf("tigros"), 0xFFE2231A.toInt()),
         Brand("Unes", listOf("unes", "u2"), 0xFFE4002B.toInt(), logo = "unes"),
-        Brand("Il Gigante", listOf("gigante", "il gigante"), 0xFFE30613.toInt()),
+        Brand("Il Gigante", listOf("gigante", "il gigante"), 0xFFE30613.toInt(), logo = "il_gigante"),
         Brand("Decò", listOf("deco", "superstore deco"), 0xFFE2001A.toInt(), logo = "deco"),
         Brand("Todis", listOf("todis"), 0xFF009846.toInt(), logo = "todis"),
         Brand("Basko", listOf("basko"), 0xFF00599C.toInt()),
@@ -63,7 +63,8 @@ object BrandCatalog {
         Brand("Unieuro", listOf("unieuro"), 0xFF00A04A.toInt(), logo = "unieuro"),
         Brand("Euronics", listOf("euronics"), 0xFF003B7E.toInt(), text = 0xFFFFD100.toInt(), logo = "euronics"),
         Brand("Expert", listOf("expert"), 0xFFE2001A.toInt(), logo = "expert"),
-        Brand("Kasanova", listOf("kasanova"), 0xFF1C1B1F.toInt()),
+        Brand("Kasanova", listOf("kasanova"), 0xFF1C1B1F.toInt(), logo = "kasanova"),
+        Brand("Trony", listOf("trony"), 0xFFE30613.toInt()),
         Brand("Maisons du Monde", listOf("maisons du monde"), 0xFF1C1B1F.toInt(), logo = "maisons_du_monde"),
 
         // Persona, bellezza, farmacia.
@@ -71,10 +72,14 @@ object BrandCatalog {
         Brand("Sephora", listOf("sephora"), 0xFF000000.toInt(), logo = "sephora"),
         Brand("KIKO", listOf("kiko", "kiko milano"), 0xFF1C1B1F.toInt(), logo = "kiko"),
         Brand("Acqua & Sapone", listOf("acqua e sapone", "acqua sapone", "acqua & sapone"), 0xFF00539F.toInt(), logo = "acqua_sapone"),
-        Brand("Tigotà", listOf("tigota"), 0xFFE30613.toInt()),
-        Brand("Caddy's", listOf("caddy s", "caddys"), 0xFF2E3192.toInt()),
+        Brand("Tigotà", listOf("tigota"), 0xFFE30613.toInt(), logo = "tigota"),
+        Brand("Caddy's", listOf("caddy s", "caddys"), 0xFF2E3192.toInt(), logo = "caddys"),
         Brand("Limoni", listOf("limoni"), 0xFF009A44.toInt()),
-        Brand("Pinalli", listOf("pinalli"), 0xFF1C1B1F.toInt()),
+        Brand("Cisalfa Sport", listOf("cisalfa", "cisalfa sport"), 0xFF1C1B1F.toInt(), logo = "cisalfa"),
+        Brand("Conbipel", listOf("conbipel"), 0xFF1C1B1F.toInt(), logo = "conbipel"),
+        Brand("Sergent Major", listOf("sergent major"), 0xFF1D2B4F.toInt(), logo = "sergent_major"),
+        Brand("Bluespirit", listOf("bluespirit", "blue spirit"), 0xFF1C1B1F.toInt()),
+        Brand("Pinalli", listOf("pinalli"), 0xFF1C1B1F.toInt(), logo = "pinalli"),
 
         // Abbigliamento, sport, libri, giochi, animali.
         Brand("Decathlon", listOf("decathlon"), 0xFF0073B5.toInt(), logo = "decathlon"),
@@ -83,10 +88,16 @@ object BrandCatalog {
         Brand("H&M", listOf("h m", "hm", "h&m"), 0xFFE50010.toInt(), logo = "hm"),
         Brand("Feltrinelli", listOf("feltrinelli", "carta piu"), 0xFFE30613.toInt(), logo = "feltrinelli"),
         Brand("Mondadori", listOf("mondadori"), 0xFFE84E0F.toInt(), logo = "mondadori"),
-        Brand("Giunti", listOf("giunti", "giunti al punto"), 0xFF1C1B1F.toInt()),
-        Brand("Toys Center", listOf("toys center"), 0xFF0067B1.toInt()),
-        Brand("Arcaplanet", listOf("arcaplanet"), 0xFF007A3D.toInt()),
-        Brand("Isola dei Tesori", listOf("isola dei tesori"), 0xFF0071BC.toInt()),
+        Brand("Giunti", listOf("giunti", "giunti al punto"), 0xFF1C1B1F.toInt(), logo = "giunti"),
+        Brand("Toys Center", listOf("toys center"), 0xFF0067B1.toInt(), logo = "toys_center"),
+        Brand("Arcaplanet", listOf("arcaplanet"), 0xFF007A3D.toInt(), logo = "arcaplanet"),
+        Brand("Isola dei Tesori", listOf("isola dei tesori"), 0xFF0071BC.toInt(), logo = "isola_dei_tesori"),
+
+        // Viaggi, ristorazione, programmi a punti.
+        Brand("Trenitalia", listOf("trenitalia", "cartafreccia", "carta freccia"), 0xFF00775D.toInt(), logo = "trenitalia"),
+        Brand("MilleMiglia", listOf("millemiglia", "mille miglia", "alitalia"), 0xFF006643.toInt(), logo = "millemiglia"),
+        Brand("Lotteria degli Scontrini", listOf("lotteria degli scontrini", "lotteria scontrini"), 0xFF7E63AF.toInt(), logo = "lotteria_scontrini"),
+        Brand("La Piadineria", listOf("piadineria", "la piadineria"), 0xFFC8102E.toInt()),
 
         // Carburante e programmi a punti.
         Brand("Payback", listOf("payback"), 0xFF0046AA.toInt(), logo = "payback"),

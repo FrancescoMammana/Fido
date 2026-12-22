@@ -40,6 +40,14 @@ class TileLogosTest {
     @Test
     fun chainWithoutLogoShowsNoLogo() {
         assertNull(TileLogos.keyOf("Tigros", null))
+        assertNull(TileLogos.keyOf("Trony", null))
+    }
+
+    @Test
+    fun logosOfTheLatestChainsShowWithAutomaticColor() {
+        assertEquals("trenitalia", TileLogos.keyOf("Trenitalia", null))
+        assertEquals("tigota", TileLogos.keyOf("Tigotà", null))
+        assertNull(TileLogos.keyOf("Trenitalia", 0xFF123456.toInt()))
     }
 
     @Test
