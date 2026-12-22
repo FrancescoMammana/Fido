@@ -145,9 +145,9 @@ class CardsScreenTest {
 
     @Test
     fun rowOfChainWithoutLogoShowsNoLogo() {
-        val conad = Card(id = 4, name = "Conad", code = "CONAD-4", format = CodeFormat.CODE_128)
+        val tigros = Card(id = 4, name = "Tigros", code = "TIGROS-4", format = CodeFormat.CODE_128)
         composeRule.setContent {
-            FidoTheme { screen(cards = listOf(conad)) }
+            FidoTheme { screen(cards = listOf(tigros)) }
         }
 
         composeRule.onAllNodes(
