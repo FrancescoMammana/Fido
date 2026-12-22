@@ -1,40 +1,103 @@
 package it.fido.app.barcode
 
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import com.google.zxing.common.BitMatrix
+import it.fido.app.domain.CodeFormat
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Converte la matrice in bitmap bianco e nero.
  *
  * - QR (matrice quadrata): ingrandimento di un fattore intero in entrambe le direzioni.
- * - Lineari orizzontali (matrice alta un modulo): ingrandimento intero in larghezza. Le barre
- *   sono alte al più il 60% della larghezza del riquadro, centrate in verticale.
- *   Un'altezza piena darebbe barre troppo alte per essere lette con comodità.
- * - Lineari ruotati di 90°: le barre sono orizzontali, la lunghezza del codice segue
- *   l'altezza disponibile con il fattore intero più grande.
+ * - Lineari orizzontali (matrice alta un modulo): ingrandimento intero in larghezza, con un massimo
+ *   per modulo (vedi [maxModulePx]). Le barre sono alte il 60% della larghezza del codice, al più
+ *   l'altezza disponibile. EAN-13, EAN-8 e UPC-A hanno la forma standard: barre di guardia più
+ *   lunghe e cifre sotto le barre (vedi [LinearStandard]).
+ * - Lineari ruotati di 90°: le barre sono orizzontali, la lunghezza del codice segue l'altezza
+ *   disponibile con il fattore intero più grande, al più il massimo per il lato ruotato.
+ *
+ * Solo il disegno delle cifre usa Canvas (vedi [CodeDigits]); le barre sono pixel esatti.
  */
 object CodeBitmap {
 
     const val BLACK = 0xFF000000.toInt()
     const val WHITE = 0xFFFFFFFF.toInt()
 
-    /**
-     * Sotto questo fattore intero in larghezza un lineare orizzontale è troppo stretto per essere
-     * letto bene: a 2 px per modulo su uno schermo denso sono circa 0,12 mm.
-     */
+    /** Sotto questo fattore intero in larghezza un lineare orizzontale è troppo stretto per essere letto. */
     private const val MIN_HORIZONTAL_FACTOR = 3
+
+    /** Modulo al più di questa misura, in millimetri: la misura nominale EAN è 0,33 mm. */
+    const val MAX_MODULE_MM = 0.40
+
+    /** Il massimo non scende mai sotto questo numero di pixel per modulo, se lo spazio lo consente. */
+    const val MIN_MODULE_PX = 2
+
+    /** Oltre questo scarto relativo da densityDpi, xdpi e ydpi non sono affidabili. */
+    private const val DPI_TOLERANCE = 0.25
 
     data class PixelSize(val width: Int, val height: Int)
 
     /** Disposizione di un codice lineare nel riquadro. */
     enum class Orientation { HORIZONTAL, ROTATED }
 
-    /** Disposizione scelta e dimensioni del bitmap risultante. */
-    data class Fit(val orientation: Orientation, val size: PixelSize)
+    /**
+     * Massimo del modulo in pixel per le due direzioni: [horizontalPx] per i lineari orizzontali
+     * (si misura con xdpi), [rotatedPx] per quelli ruotati (ydpi).
+     */
+    data class ModuleLimit(val horizontalPx: Int, val rotatedPx: Int)
+
+    /**
+     * Disposizione scelta e dimensioni del bitmap risultante.
+     *
+     * Per i lineari orizzontali: il modulo misura [factor] pixel; le barre normali sono alte
+     * [barHeight] pixel; le barre di guardia ([longModules], coordinate della matrice con la quiet
+     * zone) scendono di altri [longExtension] pixel; sotto le barre c'è la fascia delle cifre, alta
+     * [digitBand] pixel (0 se il formato non ha cifre). `size.height` è `barHeight + digitBand`.
+     */
+    data class Fit(
+        val orientation: Orientation,
+        val size: PixelSize,
+        val factor: Int,
+        val barHeight: Int = size.height,
+        val longModules: List<IntRange> = emptyList(),
+        val longExtension: Int = 0,
+        val digitBand: Int = 0,
+    )
+
+    /** Pixel per millimetro di un dpi affidabile; densityDpi se il valore riportato non lo è. */
+    fun reliableDpi(reported: Float, densityDpi: Int): Float {
+        val density = densityDpi.toFloat()
+        val reliable = reported > 0f && abs(reported - density) <= DPI_TOLERANCE * density
+        return if (reliable) reported else density
+    }
+
+    /** Massimi del modulo in pixel per i due assi, da `DisplayMetrics` (xdpi, ydpi, densityDpi). */
+    fun moduleLimit(xdpi: Float, ydpi: Float, densityDpi: Int): ModuleLimit = ModuleLimit(
+        horizontalPx = maxModulePx(reliableDpi(xdpi, densityDpi)),
+        rotatedPx = maxModulePx(reliableDpi(ydpi, densityDpi)),
+    )
+
+    /**
+     * Pixel massimi per modulo a [dpi]: il più grande intero per cui un modulo misura al più
+     * [MAX_MODULE_MM], mai meno di [MIN_MODULE_PX].
+     */
+    fun maxModulePx(dpi: Float): Int {
+        val pixelsPerMm = dpi.toDouble() / 25.4
+        return max(MIN_MODULE_PX, floor(MAX_MODULE_MM * pixelsPerMm).toInt())
+    }
+
+    /** Fattore intero: il più grande che entra nello spazio, al più il massimo, e mai sotto 1 se lo spazio c'è. */
+    private fun cappedFactor(spaceFactor: Int, maxModulePx: Int): Int =
+        min(spaceFactor, max(MIN_MODULE_PX, maxModulePx))
 
     /**
      * Sceglie la disposizione di un lineare di [moduleCount] moduli in un riquadro
      * [maxWidth] x [maxHeight], confrontando i fattori interi che ciascuna consente.
+     * Lo spazio decide prima del massimo per modulo.
      *
      * - Orizzontale se il fattore in larghezza è almeno 3.
      * - Altrimenti ruotato, se ruotando il fattore in altezza è maggiore.
@@ -55,16 +118,16 @@ object CodeBitmap {
     }
 
     /**
-     * Altezza in pixel delle barre orizzontali: il 60% della larghezza del riquadro,
-     * al più l'altezza disponibile, e almeno 1 pixel.
+     * Altezza in pixel delle barre orizzontali: il 60% della larghezza del codice ([codeWidth]),
+     * al più [maxHeight], e almeno 1 pixel.
      */
-    fun horizontalBarHeight(maxWidth: Int, maxHeight: Int): Int {
-        require(maxWidth > 0 && maxHeight > 0) { "I massimi devono essere positivi" }
-        return minOf(maxHeight, maxOf(1, maxWidth * 3 / 5))
+    fun horizontalBarHeight(codeWidth: Int, maxHeight: Int): Int {
+        require(codeWidth > 0 && maxHeight > 0) { "I massimi devono essere positivi" }
+        return minOf(maxHeight, maxOf(1, codeWidth * 3 / 5))
     }
 
     /**
-     * Dimensioni in pixel del bitmap finale, entro [maxWidth] x [maxHeight].
+     * Dimensioni in pixel di una matrice senza forma standard (QR), entro [maxWidth] x [maxHeight].
      *
      * @throws IllegalArgumentException se la matrice non entra nei massimi a un pixel per modulo.
      */
@@ -83,40 +146,64 @@ object CodeBitmap {
     }
 
     /**
-     * Dimensioni del lineare ruotato di 90°: la lunghezza di [moduleCount] moduli
-     * occupa l'altezza, con il fattore intero più grande che entra in [maxHeight].
+     * Dimensioni del lineare ruotato di 90°: la lunghezza di [moduleCount] moduli occupa l'altezza,
+     * con il fattore intero più grande che entra in [maxHeight] e non supera [maxModulePx].
      * La larghezza è quella disponibile.
      *
      * @throws IllegalArgumentException se il codice non entra in altezza a un pixel per modulo.
      */
-    fun rotatedOutputSize(moduleCount: Int, maxWidth: Int, maxHeight: Int): PixelSize {
+    fun rotatedOutputSize(moduleCount: Int, maxWidth: Int, maxHeight: Int, maxModulePx: Int): PixelSize {
         require(moduleCount > 0) { "La matrice deve avere dimensioni positive" }
         require(maxWidth > 0 && maxHeight > 0) { "I massimi devono essere positivi" }
-        val scale = maxHeight / moduleCount
+        val scale = cappedFactor(maxHeight / moduleCount, maxModulePx)
         require(scale >= 1) { "Il codice non entra in altezza ($maxHeight px)" }
         return PixelSize(maxWidth, moduleCount * scale)
     }
 
     /**
-     * Disposizione e dimensioni della matrice entro i massimi, o `null` se non entra
-     * in nessun modo. Un QR non viene mai ruotato.
+     * Disposizione e dimensioni della matrice entro i massimi, o `null` se non entra in nessun modo.
+     * Un QR non viene mai ruotato. [format] dice se il lineare ha la forma standard (EAN, UPC).
      */
-    fun fit(matrix: BitMatrix, maxWidth: Int, maxHeight: Int): Fit? {
+    fun fit(matrix: BitMatrix, format: CodeFormat, maxWidth: Int, maxHeight: Int, limit: ModuleLimit): Fit? {
         if (matrix.height != 1) {
             val size = try {
                 outputSize(matrix.width, matrix.height, maxWidth, maxHeight)
             } catch (e: IllegalArgumentException) {
                 return null
             }
-            return Fit(Orientation.HORIZONTAL, size)
+            return Fit(Orientation.HORIZONTAL, size, factor = size.width / matrix.width)
         }
         return when (chooseLinearOrientation(matrix.width, maxWidth, maxHeight) ?: return null) {
-            Orientation.HORIZONTAL -> Fit(
-                Orientation.HORIZONTAL,
-                outputSize(matrix.width, 1, maxWidth, horizontalBarHeight(maxWidth, maxHeight)),
-            )
-            Orientation.ROTATED -> Fit(Orientation.ROTATED, rotatedOutputSize(matrix.width, maxWidth, maxHeight))
+            Orientation.HORIZONTAL -> horizontalFit(matrix.width, format, maxWidth, maxHeight, limit.horizontalPx)
+            Orientation.ROTATED -> {
+                val size = rotatedOutputSize(matrix.width, maxWidth, maxHeight, limit.rotatedPx)
+                Fit(Orientation.ROTATED, size, factor = size.height / matrix.width)
+            }
         }
+    }
+
+    private fun horizontalFit(moduleCount: Int, format: CodeFormat, maxWidth: Int, maxHeight: Int, maxModulePx: Int): Fit? {
+        val factor = cappedFactor(maxWidth / moduleCount, maxModulePx)
+        val longs = LinearStandard.longModules(format)
+        val hasStandardForm = longs.isNotEmpty()
+        val guardExtension = if (hasStandardForm) LinearStandard.GUARD_EXTENSION_MODULES * factor else 0
+        val digitBand = if (hasStandardForm) LinearStandard.DIGITS_BAND_MODULES * factor else 0
+        // Le barre normali devono restare sopra la fascia delle cifre: se non c'è spazio, non entra.
+        val availableBars = maxHeight - digitBand
+        if (availableBars < 1) return null
+        val codeWidth = moduleCount * factor
+        val barHeight = horizontalBarHeight(codeWidth, availableBars)
+        val quiet = LinearStandard.quietModules(format, moduleCount)
+        val shifted = longs.map { (it.first + quiet)..(it.last + quiet) }
+        return Fit(
+            orientation = Orientation.HORIZONTAL,
+            size = PixelSize(codeWidth, barHeight + digitBand),
+            factor = factor,
+            barHeight = barHeight,
+            longModules = shifted,
+            longExtension = guardExtension,
+            digitBand = digitBand,
+        )
     }
 
     /** Pixel ARGB, riga per riga, della matrice ridimensionata a [size]. */
@@ -146,26 +233,65 @@ object CodeBitmap {
         return pixels
     }
 
+    /**
+     * Pixel ARGB di un lineare orizzontale con barre normali e lunghe: le barre lunghe scendono
+     * oltre [Fit.barHeight]. Le barre restano a pixel esatti, senza interpolazione.
+     */
+    private fun standardArgbPixels(matrix: BitMatrix, fit: Fit): IntArray {
+        val size = fit.size
+        val longAt = BooleanArray(matrix.width)
+        for (range in fit.longModules) {
+            for (module in range) if (module in longAt.indices) longAt[module] = true
+        }
+        val pixels = IntArray(size.width * size.height)
+        for (y in 0 until size.height) {
+            val inNormalBars = y < fit.barHeight
+            for (x in 0 until size.width) {
+                val module = x * matrix.width / size.width
+                val black = matrix.get(module, 0) &&
+                    (inNormalBars || (longAt[module] && y < fit.barHeight + fit.longExtension))
+                pixels[y * size.width + x] = if (black) BLACK else WHITE
+            }
+        }
+        return pixels
+    }
+
     /** Pixel ARGB della matrice secondo la disposizione scelta da [fit]. */
     fun argbPixels(matrix: BitMatrix, fit: Fit): IntArray = when (fit.orientation) {
-        Orientation.HORIZONTAL -> argbPixels(matrix, fit.size)
+        Orientation.HORIZONTAL ->
+            if (matrix.height == 1) standardArgbPixels(matrix, fit) else argbPixels(matrix, fit.size)
         Orientation.ROTATED -> rotatedArgbPixels(matrix, fit.size)
     }
 
     /**
-     * @throws IllegalArgumentException se la matrice non entra nei massimi a un pixel per modulo.
+     * Bitmap della matrice entro i massimi, anche ruotato, oppure `null` se il codice non entra.
+     * Nessuna eccezione per il caso «non entra»: è un esito normale. Per EAN-13, EAN-8 e UPC-A
+     * disegna anche le cifre sotto le barre, tra le guardie.
      */
-    fun toBitmap(matrix: BitMatrix, maxWidth: Int, maxHeight: Int): Bitmap {
-        val size = outputSize(matrix.width, matrix.height, maxWidth, maxHeight)
-        return Bitmap.createBitmap(argbPixels(matrix, size), size.width, size.height, Bitmap.Config.ARGB_8888)
-    }
-
-    /**
-     * Bitmap della matrice entro i massimi, anche ruotato, oppure `null` se il codice
-     * non entra. Nessuna eccezione per il caso «non entra»: è un esito normale.
-     */
-    fun render(matrix: BitMatrix, maxWidth: Int, maxHeight: Int): Bitmap? {
-        val fit = fit(matrix, maxWidth, maxHeight) ?: return null
-        return Bitmap.createBitmap(argbPixels(matrix, fit), fit.size.width, fit.size.height, Bitmap.Config.ARGB_8888)
+    fun render(
+        matrix: BitMatrix,
+        format: CodeFormat,
+        code: String,
+        maxWidth: Int,
+        maxHeight: Int,
+        limit: ModuleLimit,
+    ): Bitmap? {
+        val fit = fit(matrix, format, maxWidth, maxHeight, limit) ?: return null
+        // Bitmap mutabile per tutti i formati: Canvas lo richiede per disegnare le cifre. createBitmap(int[])
+        // darebbe un bitmap immutabile su API 26. I pixel sono scritti 1:1, senza scalatura.
+        val bitmap = createBitmap(fit.size.width, fit.size.height, Bitmap.Config.ARGB_8888)
+        bitmap.setPixels(argbPixels(matrix, fit), 0, fit.size.width, 0, 0, fit.size.width, fit.size.height)
+        if (fit.orientation == Orientation.HORIZONTAL && fit.digitBand > 0) {
+            val boxes = LinearStandard.digitBoxes(
+                format = format,
+                code = code,
+                factor = fit.factor,
+                quietModules = LinearStandard.quietModules(format, matrix.width),
+                barHeight = fit.barHeight,
+                bandPx = fit.digitBand,
+            )
+            CodeDigits.draw(bitmap, boxes)
+        }
+        return bitmap
     }
 }

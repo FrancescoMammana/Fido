@@ -113,6 +113,22 @@ class CardRepository(
         return updated
     }
 
+    /**
+     * Cambia il formato di una carta salvata; il codice non cambia. Accetta solo un formato per cui
+     * [CodeRules.validate] sul codice salvato dà `null`. Restituisce `true` se la carta esiste e il
+     * formato è stato scritto.
+     */
+    suspend fun setFormat(id: Long, format: CodeFormat): Boolean {
+        var updated = false
+        inTransaction {
+            val current = dao.getById(id) ?: return@inTransaction
+            if (CodeRules.validate(current.code, format) != null) return@inTransaction
+            updated = dao.updateFormat(id, format.name) > 0
+        }
+        if (updated) notifyChanged()
+        return updated
+    }
+
     /** Restituisce `true` se la carta è stata cancellata, `false` se non esisteva. */
     suspend fun delete(id: Long): Boolean {
         val deleted = dao.deleteById(id) > 0

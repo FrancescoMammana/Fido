@@ -87,7 +87,8 @@ class MlKitReadingTest {
 
     private fun readBarcode(code: String, format: CodeFormat): ScanCandidate? {
         val matrix = CodeEncoder.encode(code, format)
-        val bitmap = checkNotNull(CodeBitmap.render(matrix, maxWidth = 900, maxHeight = 420)) {
+        val limit = CodeBitmap.moduleLimit(420f, 420f, 420)
+        val bitmap = checkNotNull(CodeBitmap.render(matrix, format, code, maxWidth = 900, maxHeight = 420, limit = limit)) {
             "Il codice $format non entra nell'immagine di prova"
         }
         return ScanProposal().offer(readFrame(bitmap))

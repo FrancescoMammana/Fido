@@ -100,6 +100,50 @@ class CodeActivityTest {
     }
 
     @Test
+    fun ean8IsShownAndReadsBackWithZxing() {
+        val card = addCard(CodeFormat.EAN_8, gs1Code(8))
+        val scenario = launchCode(card.id)
+
+        waitForCode()
+
+        assertEquals(card.code, readCode(BarcodeFormat.EAN_8))
+        assertNumberShown(card)
+        scenario.close()
+    }
+
+    @Test
+    fun upcAIsShownAndReadsBackWithZxing() {
+        val card = addCard(CodeFormat.UPC_A, gs1Code(12))
+        val scenario = launchCode(card.id)
+
+        waitForCode()
+
+        assertEquals(card.code, readCode(BarcodeFormat.UPC_A))
+        assertNumberShown(card)
+        scenario.close()
+    }
+
+    @Test
+    fun formatButtonChangesTheFormatAndTheCodeReadsBackInTheNewOne() {
+        val card = addCard(CodeFormat.EAN_13, ean13())
+        val scenario = launchCode(card.id)
+        waitForCode()
+
+        composeRule.onNodeWithTag(TAG_FORMAT).performClick()
+        composeRule.waitForNode(hasTag(TAG_FORMAT_DIALOG))
+        composeRule.onNodeWithTag(formatOptionTag(CodeFormat.CODE_128)).performClick()
+        composeRule.waitUntil(TEST_TIMEOUT_MS) {
+            runBlocking { repository.get(card.id)?.format } == CodeFormat.CODE_128
+        }
+        waitForCode()
+
+        // Il numero non cambia e il codice si rilegge nel formato nuovo.
+        assertEquals(card.code, readCode(BarcodeFormat.CODE_128))
+        assertNumberShown(card)
+        scenario.close()
+    }
+
+    @Test
     fun qrIsShownAndReadsBackWithZxing() {
         val card = addCard(CodeFormat.QR, "https://example.com/tessera?id=${UUID.randomUUID()}")
         launchCode(card.id)
@@ -320,6 +364,13 @@ class CodeActivityTest {
     /** Quasi nero: tutti i canali sotto 25. */
     private fun isNearBlack(pixel: Int): Boolean =
         Color.red(pixel) <= 25 && Color.green(pixel) <= 25 && Color.blue(pixel) <= 25
+
+    /** Codice GS1 di [length] cifre (8, 12 o 13) con cifra di controllo corretta, casuale. */
+    private fun gs1Code(length: Int): String {
+        val payload = List(length - 1) { Random.nextInt(10) }
+        val sum = payload.reversed().mapIndexed { i, d -> d * if (i % 2 == 0) 3 else 1 }.sum()
+        return payload.joinToString("") + ((10 - sum % 10) % 10)
+    }
 
     /** EAN-13 valido con prefisso casuale; la cifra di controllo GS1 è calcolata qui. */
     private fun ean13(): String {

@@ -3,7 +3,8 @@ package it.fido.app.ui.add
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,7 +44,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,6 +59,7 @@ import it.fido.app.R
 import it.fido.app.ui.color.TileColorPicker
 import it.fido.app.domain.CodeFormat
 import it.fido.app.ui.code.CodeRender
+import it.fido.app.ui.code.rememberModuleLimit
 import it.fido.app.ui.theme.FidoTheme
 
 internal const val TAG_ADD_NAME = "add_nome"
@@ -212,8 +214,9 @@ internal fun AddCardScreen(
                 modifier = Modifier.padding(top = 4.dp),
             )
 
-            if (previewKey != null && previewRender is CodeRender.Ready) {
-                Box(
+            if (previewKey != null) {
+                // Il riquadro misura sé stesso: il codice si disegna con le sue dimensioni reali, 1:1.
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(if (previewKey.format.isQr) 220.dp else 130.dp)
@@ -223,13 +226,25 @@ internal fun AddCardScreen(
                         .semantics { contentDescription = previewDescription },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Image(
-                        bitmap = previewRender.image,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        filterQuality = FilterQuality.None,
-                        modifier = Modifier.fillMaxSize(),
+                    val density = LocalDensity.current
+                    val area = PreviewArea(
+                        widthPx = with(density) { maxWidth.roundToPx() },
+                        heightPx = with(density) { maxHeight.roundToPx() },
+                        limit = rememberModuleLimit(),
                     )
+                    LaunchedEffect(area) { viewModel.onPreviewArea(area) }
+                    val image = (previewRender as? CodeRender.Ready)?.image
+                    if (image != null) {
+                        Image(
+                            bitmap = image,
+                            contentDescription = null,
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(
+                                width = with(density) { image.width.toDp() },
+                                height = with(density) { image.height.toDp() },
+                            ),
+                        )
+                    }
                 }
                 Text(
                     text = stringResource(R.string.add_preview_number, previewKey.code),

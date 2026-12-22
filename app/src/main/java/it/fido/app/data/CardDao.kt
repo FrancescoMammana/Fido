@@ -33,6 +33,10 @@ interface CardDao {
     @Query("UPDATE cards SET color = :color WHERE id = :id")
     suspend fun updateColor(id: Long, color: Int?): Int
 
+    /** Restituisce il numero di righe aggiornate. */
+    @Query("UPDATE cards SET format = :format WHERE id = :id")
+    suspend fun updateFormat(id: Long, format: String): Int
+
     @Query("SELECT * FROM cards WHERE id = :id")
     suspend fun getById(id: Long): CardEntity?
 

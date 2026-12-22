@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import it.fido.app.data.AddResult
+import it.fido.app.barcode.CodeBitmap
 import it.fido.app.data.CardRepository
 import it.fido.app.domain.Card
 import it.fido.app.domain.CodeFormat
@@ -29,8 +30,25 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Chiave di un'anteprima: il codice normalizzato e il formato reale con cui viene disegnato. */
-internal data class PreviewKey(val code: String, val format: CodeFormat)
+/**
+ * Area in cui disegnare l'anteprima: dimensioni in pixel del riquadro e massimi per modulo
+ * ricavati dal dispositivo. Il bitmap dipende da tutti e tre.
+ */
+internal data class PreviewArea(val widthPx: Int, val heightPx: Int, val limit: CodeBitmap.ModuleLimit) {
+    companion object {
+        const val MAX_WIDTH_PX = 1000
+        const val MAX_HEIGHT_PX = 400
+
+        /** Area iniziale, prima che il modulo misuri il riquadro vero. */
+        val DEFAULT = PreviewArea(MAX_WIDTH_PX, MAX_HEIGHT_PX, CodeBitmap.moduleLimit(420f, 420f, 420))
+    }
+}
+
+/**
+ * Chiave di un'anteprima: il codice normalizzato, il formato reale con cui viene disegnato e
+ * l'area disponibile.
+ */
+internal data class PreviewKey(val code: String, val format: CodeFormat, val area: PreviewArea = PreviewArea.DEFAULT)
 
 /** Anteprima calcolata per [key]. Vale solo se la chiave coincide ancora con quella attuale. */
 internal data class PreviewResult(val key: PreviewKey, val render: CodeRender)
@@ -52,6 +70,8 @@ internal data class AddCardUiState(
     val preview: PreviewResult? = null,
     /** Colore letto da una foto della carta, proposto tra le scelte. */
     val photoColor: Int? = null,
+    /** Area disponibile per l'anteprima, misurata dalla schermata. */
+    val previewArea: PreviewArea = PreviewArea.DEFAULT,
 )
 
 /** Testi degli errori da mostrare accanto ai campi, `null` se non vanno mostrati. */
@@ -92,8 +112,8 @@ internal class AddCardViewModel(
     private val saveScope: CoroutineScope,
     initial: AddCardInput = AddCardInput(),
     private val previewDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val renderPreview: suspend (Card) -> CodeRender = { card ->
-        renderCode(card, PREVIEW_MAX_WIDTH_PX, PREVIEW_MAX_HEIGHT_PX)
+    private val renderPreview: suspend (Card, PreviewArea) -> CodeRender = { card, area ->
+        renderCode(card, area.widthPx, area.heightPx, area.limit)
     },
     /**
      * Valori di nome, codice e formato. Il sistema li conserva se chiude il processo mentre
@@ -139,6 +159,11 @@ internal class AddCardViewModel(
 
     fun onFormatChange(format: CodeFormat?) {
         edit { it.copy(input = it.input.copy(format = format), duplicateName = null, saveFailed = false) }
+    }
+
+    /** Area disponibile per l'anteprima, misurata dalla schermata. Cambia solo se cambia il riquadro. */
+    fun onPreviewArea(area: PreviewArea) {
+        _state.update { if (it.previewArea == area) it else it.copy(previewArea = area) }
     }
 
     /** Colore della tessera scelto; `null` torna all'automatico. */
@@ -208,13 +233,10 @@ internal class AddCardViewModel(
     }
 
     private suspend fun renderFor(key: PreviewKey): CodeRender = withContext(previewDispatcher) {
-        renderPreview(Card(id = 0, name = "", code = key.code, format = key.format))
+        renderPreview(Card(id = 0, name = "", code = key.code, format = key.format), key.area)
     }
 
     companion object {
-        /** Dimensioni massime dell'anteprima in pixel, entro cui il codice viene disegnato. */
-        const val PREVIEW_MAX_WIDTH_PX = 1000
-        const val PREVIEW_MAX_HEIGHT_PX = 400
         const val PREVIEW_DEBOUNCE_MS = 150L
 
         private const val KEY_NAME = "name"
@@ -244,7 +266,11 @@ internal class AddCardViewModel(
         /** Anteprima solo per un codice valido: niente da disegnare altrimenti. */
         internal fun previewKeyOf(state: AddCardUiState): PreviewKey? {
             val check = AddCardForm.check(state.input)
-            return if (check.codeError == null) PreviewKey(check.normalizedCode, check.resolvedFormat) else null
+            return if (check.codeError == null) {
+                PreviewKey(check.normalizedCode, check.resolvedFormat, state.previewArea)
+            } else {
+                null
+            }
         }
     }
 }

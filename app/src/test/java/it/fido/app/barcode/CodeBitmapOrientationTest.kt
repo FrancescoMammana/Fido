@@ -82,12 +82,20 @@ class CodeBitmapOrientationTest {
 
     @Test
     fun rotatedOutputSize_usesLargestIntegerFactorInHeight() {
-        assertEquals(PixelSize(1080, 1800), CodeBitmap.rotatedOutputSize(600, 1080, 2000))
+        assertEquals(PixelSize(1080, 1800), CodeBitmap.rotatedOutputSize(600, 1080, 2000, maxModulePx = 100))
+    }
+
+    @Test
+    fun rotatedOutputSize_isCappedByMaxModulePx() {
+        // Lo spazio darebbe fattore 3, il massimo 2.
+        assertEquals(PixelSize(1080, 1200), CodeBitmap.rotatedOutputSize(600, 1080, 2000, maxModulePx = 2))
     }
 
     @Test
     fun rotatedOutputSize_tooTallForOnePixelPerModuleThrows() {
-        assertThrows(IllegalArgumentException::class.java) { CodeBitmap.rotatedOutputSize(600, 1080, 500) }
+        assertThrows(IllegalArgumentException::class.java) {
+            CodeBitmap.rotatedOutputSize(600, 1080, 500, maxModulePx = 100)
+        }
     }
 
     // --- rotatedArgbPixels ---
@@ -113,7 +121,7 @@ class CodeBitmapOrientationTest {
     fun fit_longCode128IsRotatedAndReadsBackWithZxing() {
         val code = "CODICE-LUNGO-0123456789-ABCDEFGHIJKLMNOPQRS"
         val matrix = CodeEncoder.encode(code, CodeFormat.CODE_128)
-        val fit = CodeBitmap.fit(matrix, 200, 2000)!!
+        val fit = CodeBitmap.fit(matrix, CodeFormat.CODE_128, 200, 2000, LARGE_LIMIT)!!
 
         assertEquals(Orientation.ROTATED, fit.orientation)
         assertEquals(PixelSize(200, matrix.width * (2000 / matrix.width)), fit.size)
@@ -127,25 +135,30 @@ class CodeBitmapOrientationTest {
     }
 
     @Test
-    fun fit_ean13StaysHorizontalWithBarsAtSixtyPercentOfWidth() {
+    fun fit_ean13StaysHorizontalWithBarsAtSixtyPercentOfCodeWidth() {
         val matrix = CodeEncoder.encode("4006381333931", CodeFormat.EAN_13)
-        val fit = CodeBitmap.fit(matrix, 1080, 1920)!!
+        val fit = CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 1920, MM_420_LIMIT)!!
         assertEquals(Orientation.HORIZONTAL, fit.orientation)
-        // Il 60% di 1080 è 648: le barre non riempiono i 1920 px disponibili.
-        assertEquals(PixelSize(matrix.width * (1080 / matrix.width), 648), fit.size)
+        // Fattore 6 (massimo a 420 dpi): il codice è largo 117 * 6 = 702 px, le barre 60% di 702 = 421 px,
+        // poi la fascia delle cifre di 9 moduli = 54 px. Le guardie scendono di 5 moduli = 30 px.
+        assertEquals(6, fit.factor)
+        assertEquals(421, fit.barHeight)
+        assertEquals(30, fit.longExtension)
+        assertEquals(54, fit.digitBand)
+        assertEquals(PixelSize(702, 475), fit.size)
     }
 
     @Test
     fun fit_qrIsNeverRotatedAndNullWhenTooLarge() {
         val matrix = CodeEncoder.encode("https://example.com/card?id=42", CodeFormat.QR)
-        assertEquals(Orientation.HORIZONTAL, CodeBitmap.fit(matrix, 400, 400)!!.orientation)
-        assertNull(CodeBitmap.fit(matrix, 10, 10))
+        assertEquals(Orientation.HORIZONTAL, CodeBitmap.fit(matrix, CodeFormat.QR, 400, 400, MM_420_LIMIT)!!.orientation)
+        assertNull(CodeBitmap.fit(matrix, CodeFormat.QR, 10, 10, MM_420_LIMIT))
     }
 
     @Test
     fun fit_nullWhenLinearDoesNotFitEitherWay() {
         val matrix = CodeEncoder.encode("CODICE-LUNGO-0123456789-ABCDEFGHIJKLMNOPQRS", CodeFormat.CODE_128)
-        assertNull(CodeBitmap.fit(matrix, 10, 10))
+        assertNull(CodeBitmap.fit(matrix, CodeFormat.CODE_128, 10, 10, MM_420_LIMIT))
     }
 
     /** Trasposizione dei pixel ARGB: la riga j del risultato è la colonna j dell'originale. */
@@ -162,5 +175,7 @@ class CodeBitmapOrientationTest {
     private companion object {
         const val B = CodeBitmap.BLACK
         const val W = CodeBitmap.WHITE
+        val LARGE_LIMIT = CodeBitmap.ModuleLimit(horizontalPx = 1000, rotatedPx = 1000)
+        val MM_420_LIMIT = CodeBitmap.moduleLimit(420f, 420f, 420)
     }
 }
