@@ -140,11 +140,12 @@ class CodeBitmapOrientationTest {
         val fit = CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 1920, MM_420_LIMIT)!!
         assertEquals(Orientation.HORIZONTAL, fit.orientation)
         // Fattore 6 (massimo a 420 dpi): il codice è largo 117 * 6 = 702 px, le barre 60% di 702 = 421 px,
-        // più 5 moduli di guardia = 30 px. Non si usa il 60% dei 1920 px disponibili.
+        // poi la fascia delle cifre di 9 moduli = 54 px. Le guardie scendono di 5 moduli = 30 px.
         assertEquals(6, fit.factor)
         assertEquals(421, fit.barHeight)
         assertEquals(30, fit.longExtension)
-        assertEquals(PixelSize(702, 451), fit.size)
+        assertEquals(54, fit.digitBand)
+        assertEquals(PixelSize(702, 475), fit.size)
     }
 
     @Test

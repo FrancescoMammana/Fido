@@ -53,8 +53,9 @@ object CodeBitmap {
      * Disposizione scelta e dimensioni del bitmap risultante.
      *
      * Per i lineari orizzontali: il modulo misura [factor] pixel; le barre normali sono alte
-     * [barHeight] pixel; le barre lunghe ([longModules], coordinate della matrice con la quiet zone)
-     * scendono di altri [longExtension] pixel. `size.height` è la somma.
+     * [barHeight] pixel; le barre di guardia ([longModules], coordinate della matrice con la quiet
+     * zone) scendono di altri [longExtension] pixel; sotto le barre c'è la fascia delle cifre, alta
+     * [digitBand] pixel (0 se il formato non ha cifre). `size.height` è `barHeight + digitBand`.
      */
     data class Fit(
         val orientation: Orientation,
@@ -63,6 +64,7 @@ object CodeBitmap {
         val barHeight: Int = size.height,
         val longModules: List<IntRange> = emptyList(),
         val longExtension: Int = 0,
+        val digitBand: Int = 0,
     )
 
     /** Pixel per millimetro di un dpi affidabile; densityDpi se il valore riportato non lo è. */
@@ -182,9 +184,11 @@ object CodeBitmap {
     private fun horizontalFit(moduleCount: Int, format: CodeFormat, maxWidth: Int, maxHeight: Int, maxModulePx: Int): Fit? {
         val factor = cappedFactor(maxWidth / moduleCount, maxModulePx)
         val longs = LinearStandard.longModules(format)
-        val extension = if (longs.isEmpty()) 0 else LinearStandard.GUARD_EXTENSION_MODULES * factor
+        val hasStandardForm = longs.isNotEmpty()
+        val guardExtension = if (hasStandardForm) LinearStandard.GUARD_EXTENSION_MODULES * factor else 0
+        val digitBand = if (hasStandardForm) LinearStandard.DIGITS_BAND_MODULES * factor else 0
         // Le barre normali devono restare sopra la fascia delle cifre: se non c'è spazio, non entra.
-        val availableBars = maxHeight - extension
+        val availableBars = maxHeight - digitBand
         if (availableBars < 1) return null
         val codeWidth = moduleCount * factor
         val barHeight = horizontalBarHeight(codeWidth, availableBars)
@@ -192,11 +196,12 @@ object CodeBitmap {
         val shifted = longs.map { (it.first + quiet)..(it.last + quiet) }
         return Fit(
             orientation = Orientation.HORIZONTAL,
-            size = PixelSize(codeWidth, barHeight + extension),
+            size = PixelSize(codeWidth, barHeight + digitBand),
             factor = factor,
             barHeight = barHeight,
             longModules = shifted,
-            longExtension = extension,
+            longExtension = guardExtension,
+            digitBand = digitBand,
         )
     }
 
@@ -272,14 +277,14 @@ object CodeBitmap {
     ): Bitmap? {
         val fit = fit(matrix, format, maxWidth, maxHeight, limit) ?: return null
         val bitmap = Bitmap.createBitmap(argbPixels(matrix, fit), fit.size.width, fit.size.height, Bitmap.Config.ARGB_8888)
-        if (fit.orientation == Orientation.HORIZONTAL && fit.longExtension > 0) {
+        if (fit.orientation == Orientation.HORIZONTAL && fit.digitBand > 0) {
             val boxes = LinearStandard.digitBoxes(
                 format = format,
                 code = code,
                 factor = fit.factor,
                 quietModules = LinearStandard.quietModules(format, matrix.width),
                 barHeight = fit.barHeight,
-                extension = fit.longExtension,
+                bandPx = fit.digitBand,
             )
             CodeDigits.draw(bitmap, boxes)
         }

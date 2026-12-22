@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.selection.selectable
@@ -225,7 +227,8 @@ private fun FormatDialog(card: Card, onPick: (CodeFormat) -> Unit, onDismiss: ()
             .pointerInput(Unit) { detectTapGestures(onTap = {}) },
         title = { Text(stringResource(R.string.code_format_title)) },
         text = {
-            Column {
+            // Scorrevole: con sei formati, testo ingrandito o schermo orizzontale le voci in fondo restano raggiungibili.
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.code_format_explanation))
                 Spacer(Modifier.height(8.dp))
                 validFormats.forEach { format ->

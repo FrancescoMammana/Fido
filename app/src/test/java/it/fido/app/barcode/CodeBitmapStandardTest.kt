@@ -116,6 +116,38 @@ class CodeBitmapStandardTest {
         assertEquals(340, fit.size.height)
         assertTrue(fit.barHeight >= 1)
         assertEquals(30, fit.longExtension)
+        assertEquals(54, fit.digitBand)
+    }
+
+    @Test
+    fun fit_ean13BandIsNineModulesAndGuardsStopAtFive() {
+        val matrix = CodeEncoder.encode("4006381333931", CodeFormat.EAN_13)
+        val fit = CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 2400, CodeBitmap.moduleLimit(420f, 420f, 420))!!
+        val factor = fit.factor
+        // Altezza = barre normali + fascia cifre di 9 moduli; le guardie scendono solo di 5 moduli.
+        assertEquals(fit.barHeight + 9 * factor, fit.size.height)
+        assertEquals(5 * factor, fit.longExtension)
+        val pixels = CodeBitmap.argbPixels(matrix, fit)
+        val guardX = (11 + 0) * factor
+        // Sotto la guardia, a 5 moduli: bianco fino in fondo al bitmap.
+        for (y in fit.barHeight + 5 * factor until fit.size.height) {
+            assertEquals("riga $y sotto le guardie", CodeBitmap.WHITE, pixels[y * fit.size.width + guardX])
+        }
+        assertEquals(CodeBitmap.BLACK, pixels[(fit.barHeight + 5 * factor - 1) * fit.size.width + guardX])
+    }
+
+    @Test
+    fun digitBoxes_areAtLeastSevenModulesHighAndStartAfterOneModuleMargin() {
+        val matrix = CodeEncoder.encode("4006381333931", CodeFormat.EAN_13)
+        val fit = CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 2400, CodeBitmap.moduleLimit(420f, 420f, 420))!!
+        val boxes = LinearStandard.digitBoxes(
+            CodeFormat.EAN_13, "4006381333931", fit.factor, LinearStandard.quietModules(CodeFormat.EAN_13, matrix.width),
+            fit.barHeight, fit.digitBand,
+        )
+        for (box in boxes) {
+            assertEquals(fit.barHeight + fit.factor, box.top)
+            assertTrue("riquadro di ${box.text} alto almeno 7 moduli", box.bottom - box.top >= 7 * fit.factor)
+        }
     }
 
     @Test
@@ -211,7 +243,7 @@ class CodeBitmapStandardTest {
             val pixels = CodeBitmap.argbPixels(matrix, fit)
             val boxes = LinearStandard.digitBoxes(
                 format, code, fit.factor, LinearStandard.quietModules(format, matrix.width),
-                fit.barHeight, fit.longExtension,
+                fit.barHeight, fit.digitBand,
             )
             assertEquals("$format: un riquadro per gruppo", LinearStandard.digitGroups(format, code).size, boxes.size)
             for (box in boxes) {
@@ -281,9 +313,9 @@ class CodeBitmapStandardTest {
     fun fit_nullWhenBarsCannotFitAboveTheDigits() {
         val matrix = CodeEncoder.encode("4006381333931", CodeFormat.EAN_13)
         val limit = CodeBitmap.moduleLimit(420f, 420f, 420)
-        // Con 30 px le guardie da 30 px non lasciano spazio alle barre normali.
-        assertNull(CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 30, limit))
-        assertNotNull(CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 40, limit))
+        // La fascia cifre è di 54 px: con 50 px non resta spazio per le barre normali.
+        assertNull(CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 50, limit))
+        assertNotNull(CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 60, limit))
     }
 
     /** Bit della matrice dal modulo [start] per [count] moduli, come stringa di 0 e 1. */

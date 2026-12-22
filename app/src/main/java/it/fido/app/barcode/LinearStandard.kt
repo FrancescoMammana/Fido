@@ -12,8 +12,17 @@ import it.fido.app.domain.CodeFormat
  */
 object LinearStandard {
 
-    /** Di quanti moduli le barre lunghe scendono oltre le barre normali. */
+    /** Di quanti moduli le barre di guardia scendono oltre le barre normali. */
     const val GUARD_EXTENSION_MODULES = 5
+
+    /**
+     * Altezza della fascia delle cifre sotto le barre normali, in moduli: un modulo di margine sopra,
+     * poi cifre alte circa 8 moduli che sporgono sotto le guardie.
+     */
+    const val DIGITS_BAND_MODULES = 9
+
+    /** Margine tra le barre normali e le cifre, in moduli. */
+    const val DIGITS_MARGIN_MODULES = 1
 
     /** Quiet zone per lato, in moduli, come in [CodeEncoder]. */
     const val QUIET_ZONE_MODULES = 11
@@ -85,11 +94,11 @@ object LinearStandard {
         codeModules(format)?.let { (totalModules - it) / 2 } ?: 0
 
     /**
-     * Riquadri in pixel delle cifre, con il codice che parte da [codeLeftPx] (quiet zone inclusa
-     * a sinistra della matrice, già in pixel). Ogni gruppo sta tra le guardie, sotto la linea
-     * delle barre normali [barHeight]; le barre lunghe scendono per [extension] pixel.
+     * Riquadri in pixel delle cifre. Ogni gruppo sta nei suoi moduli, quindi tra le guardie, nella
+     * fascia sotto le barre normali [barHeight] che va fino a [bandPx] pixel sotto di esse, con il
+     * margine di [DIGITS_MARGIN_MODULES] sopra. Le cifre esterne stanno nella quiet zone.
      *
-     * Vuoto se non c'è spazio per le cifre sotto le barre.
+     * Vuoto se la fascia non ha spazio per le cifre.
      */
     fun digitBoxes(
         format: CodeFormat,
@@ -97,12 +106,12 @@ object LinearStandard {
         factor: Int,
         quietModules: Int,
         barHeight: Int,
-        extension: Int,
+        bandPx: Int,
     ): List<DigitBox> {
-        val padding = maxOf(1, extension / 8)
-        val top = barHeight + padding
-        val bottom = barHeight + extension
-        if (extension <= padding || factor < 1) return emptyList()
+        if (factor < 1) return emptyList()
+        val top = barHeight + DIGITS_MARGIN_MODULES * factor
+        val bottom = barHeight + bandPx
+        if (bottom <= top) return emptyList()
         return digitGroups(format, code).map { group ->
             val left = (quietModules + group.firstModule) * factor
             DigitBox(group.text, left, left + group.moduleCount * factor, top, bottom)
