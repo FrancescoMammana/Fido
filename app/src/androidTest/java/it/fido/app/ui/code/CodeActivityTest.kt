@@ -43,6 +43,7 @@ import it.fido.app.data.AddResult
 import it.fido.app.domain.Card
 import it.fido.app.domain.CodeFormat
 import it.fido.app.ui.delete.DeleteCardActivity
+import it.fido.app.ui.logoTag
 import java.util.UUID
 import kotlin.random.Random
 import kotlinx.coroutines.runBlocking
@@ -251,6 +252,36 @@ class CodeActivityTest {
         composeRule.waitForNode(hasText(second.name))
         composeRule.onNodeWithText(second.name).assertIsDisplayed()
         assertNumberShown(second)
+    }
+
+    // --- tessera della carta ---
+
+    @Test
+    fun cardWithLogoShowsTheLogoTileAndTheCodeReadsBack() {
+        // Il nome contiene una catena con logo: colore automatico, quindi tessera bianca con il logo.
+        val card = cards.add("Esselunga ${UUID.randomUUID()}", ean13(), CodeFormat.EAN_13)
+        val scenario = launchCode(card.id)
+
+        waitForCode()
+
+        composeRule.onNodeWithTag(TAG_CODE_TILE, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(logoTag("esselunga"), useUnmergedTree = true).assertIsDisplayed()
+        assertEquals(card.code, readCode(BarcodeFormat.EAN_13))
+        assertNumberShown(card)
+        scenario.close()
+    }
+
+    @Test
+    fun cardWithoutLogoShowsTheColouredTileAndTheCodeReadsBack() {
+        val card = addCard(CodeFormat.EAN_13, ean13())
+        val scenario = launchCode(card.id)
+
+        waitForCode()
+
+        composeRule.onNodeWithTag(TAG_CODE_TILE, useUnmergedTree = true).assertIsDisplayed()
+        assertEquals(card.code, readCode(BarcodeFormat.EAN_13))
+        assertNumberShown(card)
+        scenario.close()
     }
 
     // --- helper ---
