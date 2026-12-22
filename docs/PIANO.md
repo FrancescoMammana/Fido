@@ -56,3 +56,4 @@ Le issue si svolgono in ordine, una alla volta. Le scrive Opus, le sviluppa il s
 | 42 | Codice a barre più facile da leggere in cassa | dimensione massima, guardie e cifre EAN/UPC, riconoscimento EAN-8 e UPC-A, cambio di formato | rilettura di EAN-13, EAN-8 e UPC-A, cambio di formato |
 | 44 | Logo a scelta e nome modificabile | scelta del logo, rinomina, ricerca nel catalogo, colore proposto dalla foto, aggiornamento della carta | migrazioni 2→3 e 1→3, modifica di nome e logo, logo scelto nel widget |
 | 45 | Schermata del codice con la tessera del logo | dimensione e altezza delle barre, quando mostrare la tessera | tessera con logo e senza, rilettura dei codici |
+| 48 | Numero non ripetuto sotto un EAN-13 | quando mostrare il numero, altezza del riquadro | EAN-13 senza numero ripetuto, altri formati con il numero |

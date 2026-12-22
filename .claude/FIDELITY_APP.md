@@ -30,6 +30,7 @@ Ogni carta ha almeno:
 
 - I codici lineari sono mostrati vicino alla misura standard (un modulo al più 0,43 mm), non ingranditi a tutta larghezza, con bianco attorno: un codice troppo grande si legge male da vicino.
 - EAN-13, EAN-8 e UPC-A hanno la forma consueta: barre di inizio, centro e fine più lunghe e cifre sotto le barre.
+- Sotto il codice c'è il numero in grande, tranne per gli EAN-13, dove è già scritto sotto le barre. Se il codice non si può mostrare, il numero c'è sempre.
 - In alto c'è la tessera della carta, grande, con il logo o con colore e nome; sotto, un riquadro bianco con codice e numero, in uno stile simile alle carte di Klarna. Se lo spazio non basta la tessera non si mostra: il codice ha la precedenza.
 - Dalla schermata si apre "Modifica carta", dove si cambiano nome, logo e colore senza eliminare la carta. Il codice e la posizione non cambiano.
 - Dalla schermata si può cambiare il formato di una carta salvata, tra quelli validi per il suo codice, senza eliminarla.
