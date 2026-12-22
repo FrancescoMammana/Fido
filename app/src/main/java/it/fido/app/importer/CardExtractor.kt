@@ -2,6 +2,7 @@ package it.fido.app.importer
 
 import it.fido.app.domain.CodeFormat
 import it.fido.app.domain.CodeRules
+import it.fido.app.domain.LogoChoice
 
 /**
  * Ricava carte e problemi dall'albero comune, in ordine di documento. Un nodo è una carta
@@ -43,7 +44,7 @@ internal class CardExtractor {
                 }
                 visitChildren(node)
             }
-            code != null -> addCard(name, code, pickFormat(fields))
+            code != null -> addCard(name, code, pickFormat(fields), pickColor(fields), pickLogo(fields))
             name != null && !isContainer(node) -> addProblem(ImportReason.MISSING_CODE, name)
             else -> visitChildren(node)
         }
@@ -54,7 +55,7 @@ internal class CardExtractor {
         for (child in node.children) if (isStructural(child)) visit(child)
     }
 
-    private fun addCard(name: String?, rawCode: String, declared: CodeFormat?) {
+    private fun addCard(name: String?, rawCode: String, declared: CodeFormat?, color: Int?, logo: LogoChoice) {
         val position = nextPosition()
         if (name == null) {
             problems.add(ImportProblem(position, ImportReason.MISSING_NAME, null))
@@ -64,7 +65,7 @@ internal class CardExtractor {
         if (resolved == null) {
             problems.add(ImportProblem(position, ImportReason.INVALID_CODE, name))
         } else {
-            entries.add(ParsedCard(position, name, resolved.code, resolved.format))
+            entries.add(ParsedCard(position, name, resolved.code, resolved.format, color, logo))
         }
     }
 
@@ -113,7 +114,7 @@ internal class CardExtractor {
 
     /** Un nodo strutturale è un contenitore non scalare che non è un campo (merchant, barcode...). */
     private fun isStructural(node: ImportNode): Boolean =
-        !node.isScalar() && node.key !in ImportKeys.FIELD
+        !node.isScalar() && node.key !in ImportKeys.FIELD && node.key !in ImportKeys.LOGO
 }
 
 /**
@@ -131,6 +132,26 @@ private fun fieldsOf(node: ImportNode): List<Pair<String, String>> {
     }
     return out
 }
+
+/**
+ * Colore della tessera. Solo `#AARRGGBB` o `#RRGGBB` (opaco); altro testo vale `null`, cioè automatico.
+ */
+internal fun parseTileColor(raw: String): Int? {
+    val hex = when {
+        raw.length == 7 && raw[0] == '#' -> "FF" + raw.substring(1)
+        raw.length == 9 && raw[0] == '#' -> raw.substring(1)
+        else -> return null
+    }
+    if (!hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+    return hex.toLong(16).toInt()
+}
+
+private fun pickColor(fields: List<Pair<String, String>>): Int? =
+    pick(fields, ImportKeys.COLOR)?.let(::parseTileColor)
+
+/** Logo scelto: solo `-` o una chiave del catalogo; altro valore vale automatico. */
+private fun pickLogo(fields: List<Pair<String, String>>): LogoChoice =
+    pick(fields, ImportKeys.LOGO)?.let { LogoChoice.fromStored(it) } ?: LogoChoice.Automatic
 
 /** Primo valore nell'ordine delle chiavi. Per una stessa chiave vince il primo della lista. */
 private fun pick(fields: List<Pair<String, String>>, keys: List<String>): String? {
