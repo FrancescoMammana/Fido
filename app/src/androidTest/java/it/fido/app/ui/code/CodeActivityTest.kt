@@ -7,12 +7,16 @@ import android.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -97,7 +101,7 @@ class CodeActivityTest {
         waitForCode()
 
         assertEquals(card.code, readCode(BarcodeFormat.EAN_13))
-        assertNumberShown(card)
+        assertNumberOnlyInCodeDescription(card)
         scenario.close()
     }
 
@@ -268,7 +272,7 @@ class CodeActivityTest {
         composeRule.onNodeWithTag(TAG_CODE_TILE, useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag(logoTag("esselunga"), useUnmergedTree = true).assertIsDisplayed()
         assertEquals(card.code, readCode(BarcodeFormat.EAN_13))
-        assertNumberShown(card)
+        assertNumberOnlyInCodeDescription(card)
         scenario.close()
     }
 
@@ -281,13 +285,14 @@ class CodeActivityTest {
 
         composeRule.onNodeWithTag(TAG_CODE_TILE, useUnmergedTree = true).assertIsDisplayed()
         assertEquals(card.code, readCode(BarcodeFormat.EAN_13))
-        assertNumberShown(card)
+        assertNumberOnlyInCodeDescription(card)
         scenario.close()
     }
 
     @Test
     fun tileCodeNumberAndButtonsAreStackedWithoutOverlapAndVisible() {
-        val card = cards.add("Esselunga ${UUID.randomUUID()}", ean13(), CodeFormat.EAN_13)
+        // Code 128, non EAN-13: il numero si scrive sotto il codice, come nel layout che si controlla qui.
+        val card = cards.add("Esselunga ${UUID.randomUUID()}", ean13(), CodeFormat.CODE_128)
         val scenario = launchCode(card.id)
         waitForCode()
 
@@ -334,6 +339,15 @@ class CodeActivityTest {
 
     private fun assertNumberShown(card: Card) {
         composeRule.onNodeWithText(card.code).assertIsDisplayed()
+    }
+
+    /**
+     * EAN-13 con le cifre sotto le barre: il numero non è scritto in grande, ma la descrizione del codice lo
+     * comprende, così chi usa un lettore dello schermo lo sente una volta sola.
+     */
+    private fun assertNumberOnlyInCodeDescription(card: Card) {
+        composeRule.onAllNodesWithText(card.code).assertCountEquals(0)
+        composeRule.onNodeWithTag(TAG_CODE).assert(hasContentDescription(card.code, substring = true))
     }
 
     private fun hasTag(tag: String) = androidx.compose.ui.test.hasTestTag(tag)

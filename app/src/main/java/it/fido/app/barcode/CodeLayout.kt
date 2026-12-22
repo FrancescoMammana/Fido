@@ -29,7 +29,8 @@ object CodeLayout {
 
     /**
      * Esito della pianificazione: se la tessera si mostra e la sua altezza; la disposizione del codice
-     * ([codeFit], `null` se non entra); il margine sopra il codice e l'altezza del riquadro.
+     * ([codeFit], `null` se non entra); il margine sopra il codice, l'altezza del riquadro e se il numero
+     * grande si mostra ([showNumber]: falso solo per un EAN-13 con le cifre già sotto le barre).
      */
     data class Plan(
         val showTile: Boolean,
@@ -37,6 +38,7 @@ object CodeLayout {
         val codeFit: Fit?,
         val topGapPx: Int,
         val frameHeightPx: Int,
+        val showNumber: Boolean,
     )
 
     /**
@@ -76,9 +78,14 @@ object CodeLayout {
      * - [tileGapPx] è lo spazio tra tessera e riquadro; [messagePx] l'altezza del messaggio «codice troppo
      *   grande», quando il codice non entra.
      *
+     * Il numero si decide prima del resto, senza circolarità: prima si calcola il piano senza numero (il
+     * riquadro ha solo il margine sotto le cifre). Se il codice è un EAN-13 orizzontale con le cifre sotto
+     * le barre, il numero non si mostra e quel piano vale. Altrimenti il numero c'è e il suo spazio si toglie
+     * dal calcolo, come sempre. Con [matrix] `null` la tessera non si mostra e il numero c'è.
+     *
      * [Plan.codeFit] è la disposizione del codice scelta: il bitmap va generato con la sua altezza, così
-     * dimensioni previste e reali coincidono. Il riquadro è alto margine + codice + numero, e mai più dello
-     * spazio. Con [matrix] `null` la tessera non si mostra.
+     * dimensioni previste e reali coincidono. Il riquadro è alto margine + codice + numero (se c'è), e mai più
+     * dello spazio.
      */
     fun plan(
         matrix: BitMatrix?,
@@ -93,13 +100,44 @@ object CodeLayout {
         limit: ModuleLimit,
         verticalDpi: Float,
     ): Plan {
-        val chrome = numberPx + 2 * marginPx
+        val withoutNumber = layout(
+            matrix, format, width, height, chrome = marginPx, showNumber = false,
+            topGapPx = topGapPx, tileGapPx = tileGapPx, messagePx = messagePx, limit = limit, verticalDpi = verticalDpi,
+        )
+        val fit = withoutNumber.codeFit
+        if (format == CodeFormat.EAN_13 && fit != null && fit.orientation == Orientation.HORIZONTAL && fit.digitBand > 0) {
+            return withoutNumber
+        }
+        return layout(
+            matrix, format, width, height, chrome = numberPx + 2 * marginPx, showNumber = true,
+            topGapPx = topGapPx, tileGapPx = tileGapPx, messagePx = messagePx, limit = limit, verticalDpi = verticalDpi,
+        )
+    }
+
+    /**
+     * Piano con il riquadro alto [chrome] pixel oltre al codice: numero e suoi margini, oppure solo il margine
+     * sotto le cifre quando il numero non si mostra. La regola per tessera e disposizione è la stessa.
+     */
+    private fun layout(
+        matrix: BitMatrix?,
+        format: CodeFormat,
+        width: Int,
+        height: Int,
+        chrome: Int,
+        showNumber: Boolean,
+        topGapPx: Int,
+        tileGapPx: Int,
+        messagePx: Int,
+        limit: ModuleLimit,
+        verticalDpi: Float,
+    ): Plan {
         val noFit = Plan(
             showTile = false,
             tileHeightPx = 0,
             codeFit = null,
             topGapPx = 0,
             frameHeightPx = minOf(messagePx + chrome, height).coerceAtLeast(0),
+            showNumber = showNumber,
         )
         if (matrix == null) return noFit
         val tile = tileHeightPx(width, height)
@@ -119,6 +157,7 @@ object CodeLayout {
             codeFit = fit,
             topGapPx = top,
             frameHeightPx = top + fit.size.height + chrome,
+            showNumber = showNumber,
         )
     }
 

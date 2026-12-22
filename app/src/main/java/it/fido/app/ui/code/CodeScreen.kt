@@ -422,6 +422,7 @@ private fun CodeArea(card: Card, modifier: Modifier) {
                 topGap = with(density) { plan.topGapPx.toDp() },
                 codeHeight = with(density) { codeHeightPx.toDp() },
                 frameHeight = with(density) { plan.frameHeightPx.toDp() },
+                showNumber = plan.showNumber,
                 numberStyle = numberStyle,
                 messageStyle = messageStyle,
             )
@@ -430,7 +431,7 @@ private fun CodeArea(card: Card, modifier: Modifier) {
 }
 
 /**
- * Riquadro bianco con il margine sopra il codice, il codice e, sotto, il numero. Il bordo e gli angoli
+ * Riquadro bianco con il margine sopra il codice, il codice e, sotto, il numero (se si mostra). Il bordo e gli angoli
  * stanno fuori dal riquadro, nel margine dello schermo. Un tocco su codice e numero non chiude la
  * schermata: il tocco è consumato qui. Lo spazio sotto il riquadro non consuma i tocchi: chiude.
  */
@@ -442,6 +443,7 @@ private fun CodeFrame(
     topGap: Dp,
     codeHeight: Dp,
     frameHeight: Dp,
+    showNumber: Boolean,
     numberStyle: TextStyle,
     messageStyle: TextStyle,
 ) {
@@ -476,10 +478,15 @@ private fun CodeFrame(
             when (result) {
                 is CodeRender.Ready -> {
                     val image = result.image
-                    val description = stringResource(
-                        if (card.format.isQr) R.string.code_qr_description else R.string.code_barcode_description,
-                        card.name,
-                    )
+                    // Senza il numero scritto (EAN-13 con le cifre sotto le barre) la descrizione lo comprende, una volta sola.
+                    val description = if (showNumber) {
+                        stringResource(
+                            if (card.format.isQr) R.string.code_qr_description else R.string.code_barcode_description,
+                            card.name,
+                        )
+                    } else {
+                        stringResource(R.string.code_barcode_number_description, card.name, card.code)
+                    }
                     // Dimensioni esatte del bitmap, 1:1: requiredSize non lo riduce mai.
                     Image(
                         bitmap = image,
@@ -501,18 +508,21 @@ private fun CodeFrame(
                 null -> Unit
             }
         }
-        Text(
-            text = card.code,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = NUMBER_MARGIN_DP.dp)
-                .semantics { contentDescription = numberDescription },
-            color = Color.Black,
-            style = numberStyle,
-            textAlign = TextAlign.Center,
-            maxLines = NUMBER_MAX_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // Senza numero il riquadro finisce con il margine bianco sotto le cifre del codice.
+        if (showNumber) {
+            Text(
+                text = card.code,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = NUMBER_MARGIN_DP.dp)
+                    .semantics { contentDescription = numberDescription },
+                color = Color.Black,
+                style = numberStyle,
+                textAlign = TextAlign.Center,
+                maxLines = NUMBER_MAX_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

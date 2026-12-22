@@ -43,33 +43,49 @@ class CodeLayoutTest {
     // --- decisione: EAN-13 ---
 
     @Test
-    fun ean13InATallScreenShowsTheTileAndAFrameAroundTheCode() {
+    fun ean13InATallScreenHidesTheNumberAndShowsTheTile() {
         val plan = plan(ean13, CodeFormat.EAN_13, width = 1080, height = 1400)
         assertTrue(plan.showTile)
         assertEquals(420, plan.tileHeightPx)
-        // EAN-13 a 7 px: barre 368 px, fascia cifre 63 px. Riquadro = margine + codice + numero.
+        // EAN-13 a 7 px: barre 368 px, fascia cifre 63 px. Senza numero il riquadro ha solo il margine sotto le cifre.
+        assertFalse(plan.showNumber)
         assertEquals(431, plan.codeFit!!.size.height)
-        assertEquals(TOP + 431 + CHROME, plan.frameHeightPx)
+        assertEquals(TOP + 431 + MARGIN, plan.frameHeightPx)
         assertEquals(TOP, plan.topGapPx)
     }
 
     @Test
-    fun ean13InALowScreenHidesTheTileAndKeepsTheCodeWhole() {
-        // Con la tessera le barre scendono sotto 1,5 cm: il codice ha la precedenza.
+    fun ean13InALowScreenKeepsTheCodeWholeAndGivesTheFreedSpaceToTheTile() {
+        // Senza il numero lo spazio in più va alla tessera, con le regole di sempre: le barre con la tessera
+        // scendono a 317 px, sopra la soglia di 1,5 cm (249 px), e la tessera si mostra a 180 px.
         val plan = plan(ean13, CodeFormat.EAN_13, width = 1080, height = 600)
+        assertFalse(plan.showNumber)
+        assertTrue(plan.showTile)
+        assertEquals(180, plan.tileHeightPx)
+        assertEquals(380, plan.codeFit!!.size.height)
+        assertEquals(317, plan.codeFit.barHeight)
+        assertEquals(0, plan.topGapPx)
+    }
+
+    @Test
+    fun ean13WithoutTheTileKeepsTheBarsAtFullHeight() {
+        // Con la tessera le barre scenderebbero a 233 px, sotto la soglia di 1,5 cm (249 px): la tessera non si mostra
+        // e il codice resta intero, con le barre a 368 px come senza tessera.
+        val plan = plan(ean13, CodeFormat.EAN_13, width = 1080, height = 480)
         assertFalse(plan.showTile)
-        assertEquals(0, plan.tileHeightPx)
-        assertEquals(431, plan.codeFit!!.size.height)
-        assertEquals(368, plan.codeFit.barHeight)
+        assertFalse(plan.showNumber)
+        assertEquals(368, plan.codeFit!!.barHeight)
     }
 
     @Test
     fun topGapShrinksWhenTheSpaceIsShort() {
-        // Spazio per il codice 441: il codice (431) lascia 10 px sopra, meno dei 40 del margine pieno.
-        val plan = plan(ean13, CodeFormat.EAN_13, width = 1080, height = 541)
+        // QR di 33 moduli a 32 px: 1056 px di codice. Riquadro con numero di 100 px: lo spazio è 1166. Sopra il
+        // codice restano 10 px, meno dei 40 del margine pieno. Con la tessera il fattore scenderebbe: non si mostra.
+        val plan = plan(BitMatrix(33, 33), CodeFormat.QR, width = 1080, height = 1166)
         assertFalse(plan.showTile)
+        assertTrue(plan.showNumber)
         assertEquals(10, plan.topGapPx)
-        assertEquals(541, plan.frameHeightPx)
+        assertEquals(1166, plan.frameHeightPx)
     }
 
     // --- decisione: lineari ruotati e QR ---
@@ -141,6 +157,46 @@ class CodeLayoutTest {
         assertEquals(Orientation.HORIZONTAL, CodeBitmap.fit(matrix, CodeFormat.CODE_128, 1200, 1200, lowDensity)!!.orientation)
     }
 
+    // --- numero: lo mostrano tutti i formati tranne un EAN-13 con le cifre sotto le barre ---
+
+    @Test
+    fun ean8ShowsTheNumberEvenWithItsDigitsUnderTheBars() {
+        val ean8 = CodeEncoder.encode("55123457", CodeFormat.EAN_8)
+        val plan = plan(ean8, CodeFormat.EAN_8, width = 1080, height = 1400)
+        assertTrue(plan.codeFit!!.digitBand > 0)
+        assertTrue(plan.showNumber)
+        assertEquals(TOP + plan.codeFit.size.height + CHROME, plan.frameHeightPx)
+    }
+
+    @Test
+    fun upcAShowsTheNumberEvenWithItsDigitsUnderTheBars() {
+        val upcA = CodeEncoder.encode("036000291452", CodeFormat.UPC_A)
+        val plan = plan(upcA, CodeFormat.UPC_A, width = 1080, height = 1400)
+        assertTrue(plan.codeFit!!.digitBand > 0)
+        assertTrue(plan.showNumber)
+    }
+
+    @Test
+    fun code128HorizontalShowsTheNumber() {
+        val plan = plan(BitMatrix(40, 1), CodeFormat.CODE_128, width = 1080, height = 1400)
+        assertEquals(Orientation.HORIZONTAL, plan.codeFit!!.orientation)
+        assertEquals(0, plan.codeFit.digitBand)
+        assertTrue(plan.showNumber)
+    }
+
+    @Test
+    fun code128RotatedShowsTheNumber() {
+        val plan = plan(BitMatrix(600, 1), CodeFormat.CODE_128, width = 1080, height = 1800)
+        assertEquals(Orientation.ROTATED, plan.codeFit!!.orientation)
+        assertTrue(plan.showNumber)
+    }
+
+    @Test
+    fun qrShowsTheNumber() {
+        val plan = plan(BitMatrix(33, 33), CodeFormat.QR, width = 1080, height = 3000)
+        assertTrue(plan.showNumber)
+    }
+
     // --- casi limite ---
 
     @Test
@@ -148,14 +204,17 @@ class CodeLayoutTest {
         val plan = CodeLayout.plan(null, CodeFormat.EAN_13, 1080, 1400, NUMBER, MARGIN, TOP, TILE_GAP, MESSAGE, limit, 420f)
         assertFalse(plan.showTile)
         assertNull(plan.codeFit)
+        assertTrue(plan.showNumber)
         assertEquals(MESSAGE + CHROME, plan.frameHeightPx)
     }
 
     @Test
     fun codeThatDoesNotFitGivesAFrameForTheMessageAndTheNumber() {
+        // EAN-13 che non entra con le cifre: il numero resta, per la cassa.
         val plan = plan(ean13, CodeFormat.EAN_13, width = 1080, height = 50)
         assertFalse(plan.showTile)
         assertNull(plan.codeFit)
+        assertTrue(plan.showNumber)
         assertEquals(50, plan.frameHeightPx)
     }
 
