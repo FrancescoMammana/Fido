@@ -64,8 +64,8 @@ class CodeBitmapOrientationTest {
     // --- horizontalBarHeight ---
 
     @Test
-    fun horizontalBarHeight_isSixtyPercentOfWidth() {
-        assertEquals(648, CodeBitmap.horizontalBarHeight(1080, 2400))
+    fun horizontalBarHeight_isFortyFivePercentOfWidth() {
+        assertEquals(486, CodeBitmap.horizontalBarHeight(1080, 2400))
     }
 
     @Test
@@ -135,17 +135,17 @@ class CodeBitmapOrientationTest {
     }
 
     @Test
-    fun fit_ean13StaysHorizontalWithBarsAtSixtyPercentOfCodeWidth() {
+    fun fit_ean13StaysHorizontalWithBarsAtFortyFivePercentOfCodeWidth() {
         val matrix = CodeEncoder.encode("4006381333931", CodeFormat.EAN_13)
         val fit = CodeBitmap.fit(matrix, CodeFormat.EAN_13, 1080, 1920, MM_420_LIMIT)!!
         assertEquals(Orientation.HORIZONTAL, fit.orientation)
-        // Fattore 6 (massimo a 420 dpi): il codice è largo 117 * 6 = 702 px, le barre 60% di 702 = 421 px,
-        // poi la fascia delle cifre di 9 moduli = 54 px. Le guardie scendono di 5 moduli = 30 px.
-        assertEquals(6, fit.factor)
-        assertEquals(421, fit.barHeight)
-        assertEquals(30, fit.longExtension)
-        assertEquals(54, fit.digitBand)
-        assertEquals(PixelSize(702, 475), fit.size)
+        // Fattore 7 (massimo a 420 dpi, 0,43 mm): il codice è largo 117 * 7 = 819 px, le barre 45% di 819 = 368 px,
+        // poi la fascia delle cifre di 9 moduli = 63 px. Le guardie scendono di 5 moduli = 35 px.
+        assertEquals(7, fit.factor)
+        assertEquals(368, fit.barHeight)
+        assertEquals(35, fit.longExtension)
+        assertEquals(63, fit.digitBand)
+        assertEquals(PixelSize(819, 431), fit.size)
     }
 
     @Test
