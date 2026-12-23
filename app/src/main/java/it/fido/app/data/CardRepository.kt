@@ -57,7 +57,7 @@ class CardRepository(
             for (batch in entries.chunked(BATCH_SIZE)) {
                 var batchResults: List<AddResult> = emptyList()
                 inTransaction {
-                    batchResults = batch.map { addOne(it.name, it.code, it.format) }
+                    batchResults = batch.map { addOne(it.name, it.code, it.format, it.color, it.logo) }
                 }
                 // Raggiunto solo se il blocco è stato confermato.
                 results += batchResults
@@ -143,8 +143,15 @@ class CardRepository(
 
     /**
      * Logica di inserimento di una singola carta, senza notifiche. La usano [add] e [addAll].
+     * Colore e logo vanno nella stessa riga; l'esito [AddResult.Added] porta il logo salvato.
      */
-    private suspend fun addOne(name: String, code: String, format: CodeFormat?, color: Int? = null): AddResult {
+    private suspend fun addOne(
+        name: String,
+        code: String,
+        format: CodeFormat?,
+        color: Int? = null,
+        logo: LogoChoice = LogoChoice.Automatic,
+    ): AddResult {
         val cleanName = name.trim()
         if (cleanName.isEmpty()) return AddResult.InvalidName
 
@@ -159,10 +166,13 @@ class CardRepository(
                 format = resolved.name,
                 position = dao.nextPosition(),
                 color = color,
+                logo = logo.toStored(),
             )
             val id = dao.insert(entity)
             if (id != IGNORED_INSERT) {
-                return AddResult.Added(Card(id = id, name = cleanName, code = normalized, format = resolved, color = color))
+                return AddResult.Added(
+                    Card(id = id, name = cleanName, code = normalized, format = resolved, color = color, logo = logo),
+                )
             }
             // Codice già presente: si rilegge la carta esistente. Se nel frattempo è stata
             // cancellata, si ritenta l'inserimento.

@@ -173,7 +173,7 @@ class CardsListFlowTest {
         stubFilePicker(file)
         launchMain()
 
-        composeRule.onNodeWithTag(TAG_CARDS_IMPORT_ACTION).performClick()
+        composeRule.openCardsMenuItem(TAG_CARDS_IMPORT_ACTION)
 
         composeRule.waitForNode(hasText("2 carte importate"))
         composeRule.onNodeWithText("1 voce non importata").assertIsDisplayed()

@@ -12,12 +12,13 @@ App Android per le carte fedeltà. Il widget sulla schermata home mostra tutte l
 - **Aggiunta da una foto della carta:** scegli una foto dalla galleria; l'app legge il codice e prende il colore della carta. La foto non viene copiata né salvata.
 - **Aggiunta a mano:** controlla il codice e ne mostra l'anteprima.
 - **Importazione da file XML o JSON:** non crea doppioni, salta le voci illeggibili e spiega il motivo di ognuna. Se il codice non torna con il formato indicato nel file, usa il formato automatico.
+- **Esportazione:** dal menu ⋮ salvi tutte le carte in un file, con ordine, colori e loghi. Per ripristinarle, anche su un altro telefono, importa quel file. Il file non è protetto da password: conservalo in un posto sicuro.
 
 Formati: EAN-13, EAN-8, UPC-A, Code 128, Code 39, ITF, Codabar e QR.
 
 ## Privacy
 
-Le carte restano sul telefono. Le foto servono solo a leggere codice e colore, in memoria. L'app non ha il permesso di accedere a Internet e il backup è disattivato: **disinstallandola, le carte si perdono**.
+Le carte restano sul telefono. Le foto servono solo a leggere codice e colore, in memoria. L'app non ha il permesso di accedere a Internet e il backup è disattivato: **disinstallandola, le carte si perdono**, a meno che tu non le abbia esportate in un file.
 
 ## Installazione
 

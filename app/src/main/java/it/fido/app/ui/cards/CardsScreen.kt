@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -35,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,20 +55,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import it.fido.app.R
 import it.fido.app.domain.Card
-import it.fido.app.importer.ImportOutcome
 import kotlinx.coroutines.launch
 
 internal const val TAG_CARDS_EMPTY = "cards_empty"
 internal const val TAG_CARDS_IMPORT_BUTTON = "cards_import_button"
+internal const val TAG_CARDS_MENU = "cards_menu"
 internal const val TAG_CARDS_IMPORT_ACTION = "cards_import_action"
+internal const val TAG_CARDS_EXPORT_ACTION = "cards_export_action"
 internal const val TAG_CARDS_LIST = "cards_list"
 internal const val TAG_CARDS_IMPORTING = "cards_importing"
+internal const val TAG_CARDS_EXPORTING = "cards_exporting"
 internal const val TAG_CARDS_ADD_FAB = "cards_add_fab"
 internal const val TAG_CARDS_ADD_BUTTON = "cards_add_button"
 
 /**
  * Schermata principale senza ViewModel: riceve lo stato già pronto, così lo stato vuoto si
  * può provare senza dipendere dai dati del dispositivo.
+ *
+ * Importazione e esportazione non partono insieme: mentre una è in corso, le voci del menu sono
+ * disattivate. Il menu aperto e l'avviso di esportazione restano aperti anche dopo una rotazione.
  *
  * @param cards `null` finché il primo caricamento non è finito: in quel caso non si mostra
  *   né l'elenco né lo stato vuoto, per non far lampeggiare la schermata.
@@ -81,7 +89,15 @@ internal fun CardsScreen(
     onDelete: (Card) -> Unit,
     onDismissResult: () -> Unit,
     onReorder: (List<Long>) -> Unit = {},
+    exportState: ExportUiState = ExportUiState(),
+    onRequestExport: () -> Unit = {},
+    onExportCancel: () -> Unit = {},
+    onExportContinue: () -> Unit = {},
+    onDismissExportResult: () -> Unit = {},
 ) {
+    val busy = importState.running || exportState.running
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         floatingActionButton = {
             // Con l'elenco vuoto c'è già il pulsante nello stato vuoto: il pulsante fisso serve solo dopo.
@@ -98,15 +114,36 @@ internal fun CardsScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.cards_title)) },
                 actions = {
-                    IconButton(
-                        onClick = onImport,
-                        enabled = !importState.running,
-                        modifier = Modifier.testTag(TAG_CARDS_IMPORT_ACTION),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_file_upload),
-                            contentDescription = stringResource(R.string.cards_import),
-                        )
+                    Box {
+                        IconButton(
+                            onClick = { menuOpen = true },
+                            modifier = Modifier.testTag(TAG_CARDS_MENU),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_more_vert),
+                                contentDescription = stringResource(R.string.cards_menu),
+                            )
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.cards_import_menu)) },
+                                enabled = !busy,
+                                onClick = {
+                                    menuOpen = false
+                                    onImport()
+                                },
+                                modifier = Modifier.testTag(TAG_CARDS_IMPORT_ACTION),
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.cards_export)) },
+                                enabled = !busy && cards?.isNotEmpty() == true,
+                                onClick = {
+                                    menuOpen = false
+                                    onRequestExport()
+                                },
+                                modifier = Modifier.testTag(TAG_CARDS_EXPORT_ACTION),
+                            )
+                        }
                     }
                 },
             )
@@ -114,15 +151,17 @@ internal fun CardsScreen(
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                if (importState.running) {
+                if (busy) {
                     LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth().testTag(TAG_CARDS_IMPORTING),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag(if (importState.running) TAG_CARDS_IMPORTING else TAG_CARDS_EXPORTING),
                     )
                 }
                 when {
                     cards == null -> Unit
                     cards.isEmpty() -> EmptyCards(
-                        importing = importState.running,
+                        importing = busy,
                         onAdd = onAdd,
                         onImport = onImport,
                     )
@@ -134,6 +173,12 @@ internal fun CardsScreen(
 
     importState.outcome?.let { outcome ->
         ImportResultDialog(outcome = outcome, onDismiss = onDismissResult)
+    }
+    if (exportState.warningOpen) {
+        ExportWarningDialog(onCancel = onExportCancel, onContinue = onExportContinue)
+    }
+    exportState.outcome?.let { outcome ->
+        ExportResultDialog(outcome = outcome, onDismiss = onDismissExportResult)
     }
 }
 

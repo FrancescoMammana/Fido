@@ -73,6 +73,12 @@ internal object ImportKeys {
     /** Chiavi di campo. Un oggetto con una di queste chiavi non è mai una carta a sé. */
     val FIELD: Set<String> = (NAME + CODE + FORMAT).toSet()
 
+    /** Colore della tessera, `#AARRGGBB` o `#RRGGBB`. Non è un campo: non cambia il riconoscimento. */
+    val COLOR = listOf("colore", "color")
+
+    /** Logo scelto. Un oggetto con questa chiave non è mai una carta, né un contenitore. */
+    val LOGO = listOf("logo")
+
     /** Chiavi di contenitori di carte: metadati di un nodo con queste chiavi non sono una carta. */
     val CONTAINER: Set<String> = setOf(
         "cards", "carte", "data", "items", "entries", "records", "rows", "list", "elements", "results", "export",

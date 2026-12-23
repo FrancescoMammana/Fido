@@ -14,7 +14,7 @@ class CardImporter(private val repository: CardRepository) {
     suspend fun importText(text: String): ImportSummary {
         val parsed = CardImportParser.parse(text)
         val results = repository.addAll(
-            parsed.entries.map { NewCard(name = it.name, code = it.code, format = it.format) },
+            parsed.entries.map { NewCard(name = it.name, code = it.code, format = it.format, color = it.color, logo = it.logo) },
         )
 
         var added = 0
