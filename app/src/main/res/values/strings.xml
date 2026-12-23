@@ -146,7 +146,7 @@
         <item quantity="one">%d carta esportata</item>
         <item quantity="other">%d carte esportate</item>
     </plurals>
-    <string name="export_done_hint">Il file è completo. Conservalo in un posto sicuro: contiene i numeri delle carte.</string>
+    <string name="export_done_hint">Il file è completo.</string>
     <string name="export_failed_no_stream">Il file scelto non si può aprire per scrivere. Scegli un altro posto.</string>
     <string name="export_failed_write">Il file non è completo: la scrittura non è riuscita. Riprova.</string>
     <string name="export_failed_unexpected">Esportazione non riuscita per un errore imprevisto. Riprova.</string>
